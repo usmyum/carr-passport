@@ -51,6 +51,15 @@ class Settings(BaseSettings):
     email_verification_expire_hours: int = 24
     password_reset_expire_minutes: int = 60
 
+    # AI (receipt scanning). Without a key the scan endpoint answers 503 and
+    # everything else works as before.
+    anthropic_api_key: str = ""
+    ai_model: str = "claude-sonnet-5-5"
+
+    # Plans: free accounts get this many receipt scans per calendar month
+    # (UTC); pro accounts are unlimited.
+    free_scans_per_month: int = 5
+
     @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024

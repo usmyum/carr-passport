@@ -27,6 +27,12 @@ from app.db import models  # noqa: F401  — registers every table on Base
 from app.db.base import Base
 from app.db.database import get_db
 from app.main import app
+from app.shared.ai import (
+    ReceiptExtraction,
+    ReceiptLineItem,
+    ReceiptReader,
+    get_receipt_reader,
+)
 from app.shared.email import Email, EmailSender, get_email_sender
 from app.shared.rate_limit import reset_rate_limits
 
@@ -92,6 +98,41 @@ def outbox() -> Outbox:
     return Outbox()
 
 
+class FakeReceiptReader(ReceiptReader):
+    """Stands in for Claude: returns `result` and remembers each call."""
+
+    model_name = "fake-reader"
+
+    def __init__(self):
+        self.calls: list[str] = []
+        self.result = ReceiptExtraction(
+            is_vehicle_receipt=True,
+            service_date="2026-03-14",
+            odometer_km=48_250,
+            garage_name="JOE'S AUTO SHOP",
+            service_type="Oil change",
+            summary="Oil and filter change",
+            total=89.5,
+            currency="GBP",
+            line_items=[
+                ReceiptLineItem(description="5W-30 oil, 4.5L", amount=52.0),
+                ReceiptLineItem(description="Oil filter", amount=12.5),
+                ReceiptLineItem(description="Labour", amount=25.0),
+            ],
+            warnings=[],
+        )
+
+    async def read(self, content: bytes, content_type: str) -> ReceiptExtraction:
+        self.calls.append(content_type)
+
+        return self.result
+
+
+@pytest.fixture
+def receipt_reader() -> FakeReceiptReader:
+    return FakeReceiptReader()
+
+
 @pytest.fixture(autouse=True)
 def fresh_rate_limits():
     """Every test starts with clean counters — all requests share one IP."""
@@ -103,6 +144,7 @@ def fresh_rate_limits():
 async def client(
         db: AsyncSession,
         outbox: Outbox,
+        receipt_reader: FakeReceiptReader,
 ) -> AsyncGenerator[AsyncClient]:
     """An HTTP client wired to the app, sharing the test's session."""
 
@@ -111,6 +153,7 @@ async def client(
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_sender] = lambda: outbox
+    app.dependency_overrides[get_receipt_reader] = lambda: receipt_reader
 
     async with AsyncClient(
             transport=ASGITransport(app=app),

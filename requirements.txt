@@ -17,6 +17,11 @@ bcrypt
 python-multipart
 boto3
 
+# AI receipt scanning (+ HEIC/oversized photo conversion)
+anthropic
+pillow
+pillow-heif
+
 # PDF export of the shareable history
 fpdf2
 

@@ -45,7 +45,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 ### What lives in `app/shared/`
 | File | Purpose |
 |---|---|
-| `exceptions.py` | `AppException` + `NotFound` / `Conflict` / `Unauthorized` / `Forbidden` / `Validation` / `Storage` |
+| `exceptions.py` | `AppException` + `NotFound` / `Conflict` / `Unauthorized` / `Forbidden` / `Validation` / `TooManyRequests` / `PaymentRequired` / `ServiceUnavailable` / `Ai` / `Storage` |
 | `handlers.py` | The one global exception handler. Registered in `main.py`. |
 | `repository.py` | `BaseRepository[T]` — `create` / `save` / `get_by_id` / `list` / `count` / `find_one` / `delete` |
 | `pagination.py` | `PageParams`, `Page[T]`, `get_page_params` dependency |
@@ -53,6 +53,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `storage.py` | `Storage` ABC + `S3Storage`. All uploads go through `get_storage()`; `ensure_upload_allowed()` checks type and size. |
 | `slug.py` | `generate_slug()` |
 | `email.py` | `EmailSender` ABC + `SmtpEmailSender`. All email goes through `get_email_sender()`. |
+| `ai.py` | `ReceiptReader` ABC + `ClaudeReceiptReader`. All AI calls go through `get_receipt_reader()`; tests override it with a fake. |
 | `due.py` | `due_status()` → `overdue` / `due_soon` / `ok`. Used by documents, reminders, dashboard. |
 | `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). |
 

@@ -10,6 +10,7 @@ from app.modules.garages.models import Garage
 from app.modules.makes.models import Make
 from app.modules.mileage_logs.models import MileageLog
 from app.modules.ownerships.models import OwnershipTransfer, VehicleOwnership
+from app.modules.receipt_scans.models import ReceiptScan
 from app.modules.receipts.models import Receipt
 from app.modules.reminders.models import Reminder
 from app.modules.service_records.models import ServiceRecord
@@ -25,6 +26,7 @@ __all__ = [
     "OneTimeToken",
     "OwnershipTransfer",
     "Receipt",
+    "ReceiptScan",
     "RefreshToken",
     "Reminder",
     "ServiceRecord",

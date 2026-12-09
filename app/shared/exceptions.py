@@ -60,6 +60,26 @@ class TooManyRequestsException(AppException):
     error_code = "rate_limited"
 
 
+class PaymentRequiredException(AppException):
+    """A paid feature, or a free allowance that's used up."""
+
+    status_code = status.HTTP_402_PAYMENT_REQUIRED
+    default_detail = "This needs a paid plan"
+    error_code = "quota_exceeded"
+
+
+class ServiceUnavailableException(AppException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "This feature isn't available right now"
+    error_code = "service_unavailable"
+
+
+class AiException(AppException):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "The AI service couldn't handle this request"
+    error_code = "ai_error"
+
+
 class StorageException(AppException):
     status_code = status.HTTP_502_BAD_GATEWAY
     default_detail = "File storage is unavailable"

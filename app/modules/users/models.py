@@ -7,6 +7,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, TimestampMixin, utc_now
 
 
+class UserPlan(StrEnum):
+    FREE = "free"
+    PRO = "pro"
+
+
 class User(Base, TimestampMixin):
     __tablename__ = "users"
 
@@ -31,6 +36,14 @@ class User(Base, TimestampMixin):
     email_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+
+    # Set by billing later (Stripe); decides paid-feature allowances.
+    plan: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=UserPlan.FREE,
+        server_default=UserPlan.FREE,
     )
 
     @property

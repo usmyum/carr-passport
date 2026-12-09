@@ -49,6 +49,33 @@ class ReceiptService:
 
         return await self.repository.create(receipt)
 
+    async def attach_stored_file(
+        self,
+        service_record_id: int,
+        file_key: str,
+        filename: str,
+        content_type: str,
+        size_bytes: int,
+        user_id: int,
+    ) -> Receipt:
+        """Attach a file that's already in storage (a scanned receipt), on
+        the same terms as an upload."""
+
+        await self.service_record_service.get_editable(
+            service_record_id,
+            user_id,
+        )
+
+        receipt = Receipt(
+            service_record_id=service_record_id,
+            file_key=file_key,
+            original_filename=filename,
+            content_type=content_type,
+            size_bytes=size_bytes,
+        )
+
+        return await self.repository.create(receipt)
+
     async def list_for_service_record(
         self,
         service_record_id: int,

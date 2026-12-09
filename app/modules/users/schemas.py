@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -57,6 +58,8 @@ class UserResponse(BaseModel):
     email: str
 
     email_verified: bool = Field(validation_alias="is_email_verified")
+
+    plan: Literal["free", "pro"]
 
     created_at: datetime
     updated_at: datetime

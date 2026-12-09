@@ -141,6 +141,7 @@ All routes are prefixed with `/api/v1`. 🔒 = requires `Authorization: Bearer
 | **Garages** | `POST/GET /garages`, `GET/PUT/DELETE /garages/{id}` — public directory |
 | **Service records** | 🔒 `POST/GET /service-records/vehicle/{vehicle_id}` (paginated), 🔒 `GET/PUT/DELETE /service-records/{id}` |
 | **Receipts** | 🔒 `POST/GET /receipts/service-record/{id}`, 🔒 `GET /receipts/{id}/download-url`, 🔒 `DELETE /receipts/{id}` |
+| **Receipt scans (AI)** | 🔒 `POST /receipt-scans/vehicle/{vehicle_id}` (multipart), 🔒 `GET /receipt-scans/{id}`, 🔒 `POST /receipt-scans/{id}/service-record`, 🔒 `GET /receipt-scans/usage` |
 | **Mileage logs** | 🔒 `POST/GET /mileage-logs/vehicle/{vehicle_id}` (paginated), 🔒 `DELETE /mileage-logs/{id}` |
 | **Documents** | 🔒 `POST/GET /documents/vehicle/{vehicle_id}` (multipart upload), 🔒 `GET/PUT/DELETE /documents/{id}`, 🔒 `GET /documents/{id}/download-url` |
 | **Reminders** | 🔒 `POST/GET /reminders/vehicle/{vehicle_id}` (`?include_completed=true`), 🔒 `GET/PUT/DELETE /reminders/{id}`, 🔒 `POST /reminders/{id}/complete` |
@@ -213,6 +214,34 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   Links can be revoked, count their views, and stop working when the car is
   sold. Public endpoints are rate-limited (60/min per IP).
 
+### AI receipt scanning
+
+1. `POST /receipt-scans/vehicle/{id}` with a photo (JPEG/PNG/HEIC) or PDF.
+   Claude reads it and the API answers with a **draft**: date, odometer,
+   service type, description, cost, and the garage if it matches one in the
+   directory, plus the line items, currency and `warnings` (unreadable fields,
+   "not a vehicle receipt", an odometer that contradicts the history).
+2. The owner checks the draft, then `POST /receipt-scans/{id}/service-record`
+   with the final fields. That runs every normal service-record check and
+   attaches the scanned file as the record's receipt. Nothing reaches the
+   history without this step.
+
+- **Plans:** every user has a `plan`. `free` gets `FREE_SCANS_PER_MONTH`
+  (default 5) per calendar month (UTC); `pro` is unlimited. Over the limit →
+  `402 quota_exceeded`, checked *before* calling the AI. Billing will set
+  the plan; for now change it in the database.
+- **Model:** `AI_MODEL` (default `claude-sonnet-5-5`). HEIC and very large
+  photos are converted/scaled to JPEG before sending; the stored receipt is
+  always the original file.
+- **No key, no problem:** with `ANTHROPIC_API_KEY` empty, scanning answers
+  `503 service_unavailable` and everything else works. Tests use a fake
+  reader, so CI never calls the API.
+- **Privacy:** receipt images are sent to Anthropic to be read — mention it
+  in the privacy policy before launch.
+
+To try it for real, put a key in `.env` (`ANTHROPIC_API_KEY=...`), run
+`docker compose up -d api`, and use Swagger at `/docs`.
+
 ## Current status
 
 **Built:** the full vehicle catalog (makes → models → vehicles), JWT auth,
@@ -223,11 +252,13 @@ presigned download URLs work from a browser, not just inside the Docker
 network (`S3_PUBLIC_ENDPOINT_URL`). Email verification, password reset,
 refresh-token rotation, rate limiting and structured logging. Mileage logs,
 documents, reminders, a dashboard and a shareable history (web + PDF).
-113 tests, all green.
+AI receipt scanning with free/pro plan limits. 128 tests, all green.
 
 **Not built yet:**
 - Email reminders (needs a scheduled job — reminders show on the dashboard for now)
-- Cleanup job for expired refresh / one-time tokens
+- Cleanup job for expired refresh / one-time tokens, and for scanned
+  receipts never saved as a record
+- Billing (Stripe) to move users between `free` and `pro`
 - Unicode fonts in the PDF (non-Latin text prints as `?`)
 
 See recent commit history / conversation notes for the reasoning behind
