@@ -60,6 +60,18 @@ class Settings(BaseSettings):
     # (UTC); pro accounts are unlimited.
     free_scans_per_month: int = 5
 
+    # Billing (Stripe). Without a secret key the billing endpoints answer
+    # 503. Prices are created in the Stripe dashboard, so changing what Pro
+    # costs never needs a deploy — only these ids live here.
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_price_monthly: str = ""
+    stripe_price_yearly: str = ""
+
+    # Have Stripe calculate and collect sales tax / VAT. Needs Stripe Tax
+    # set up in the dashboard first.
+    stripe_automatic_tax: bool = False
+
     @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024

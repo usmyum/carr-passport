@@ -60,6 +60,12 @@ class TooManyRequestsException(AppException):
     error_code = "rate_limited"
 
 
+class BadRequestException(AppException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "The request couldn't be understood"
+    error_code = "bad_request"
+
+
 class PaymentRequiredException(AppException):
     """A paid feature, or a free allowance that's used up."""
 
@@ -78,6 +84,12 @@ class AiException(AppException):
     status_code = status.HTTP_502_BAD_GATEWAY
     default_detail = "The AI service couldn't handle this request"
     error_code = "ai_error"
+
+
+class PaymentProviderException(AppException):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "The payment service couldn't handle this request"
+    error_code = "payment_provider_error"
 
 
 class StorageException(AppException):

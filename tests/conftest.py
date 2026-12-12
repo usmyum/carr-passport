@@ -11,6 +11,7 @@ an existing one, create it by hand:
         -c "CREATE DATABASE car_passport_test OWNER car_passport;"
 """
 
+import json
 import re
 from collections.abc import AsyncGenerator
 
@@ -34,6 +35,13 @@ from app.shared.ai import (
     get_receipt_reader,
 )
 from app.shared.email import Email, EmailSender, get_email_sender
+from app.shared.exceptions import BadRequestException
+from app.shared.payments import (
+    PaymentProvider,
+    SubscriptionState,
+    WebhookEvent,
+    get_payment_provider,
+)
 from app.shared.rate_limit import reset_rate_limits
 
 TEST_DATABASE_URL = (
@@ -133,6 +141,47 @@ def receipt_reader() -> FakeReceiptReader:
     return FakeReceiptReader()
 
 
+class FakePaymentProvider(PaymentProvider):
+    """Stands in for Stripe. Tests put subscriptions in `subscriptions`
+    and post webhook events signed with `FakePaymentProvider.SIGNATURE`."""
+
+    SIGNATURE = "valid-signature"
+
+    def __init__(self):
+        self.customers: list[str] = []
+        self.checkouts: list[dict] = []
+        self.subscriptions: dict[str, SubscriptionState] = {}
+
+    async def create_customer(self, email: str, user_id: int) -> str:
+        self.customers.append(email)
+
+        return f"cus_{len(self.customers)}"
+
+    async def create_checkout_url(self, customer_id, price_id, user_id, success_url, cancel_url):
+        self.checkouts.append({"customer_id": customer_id, "price_id": price_id})
+
+        return f"https://checkout.stripe.test/{customer_id}"
+
+    async def create_portal_url(self, customer_id: str, return_url: str) -> str:
+        return f"https://billing.stripe.test/{customer_id}"
+
+    async def get_subscription(self, subscription_id: str) -> SubscriptionState:
+        return self.subscriptions[subscription_id]
+
+    def parse_webhook(self, payload: bytes, signature: str | None) -> WebhookEvent:
+        if signature != self.SIGNATURE:
+            raise BadRequestException("Invalid webhook signature")
+
+        event = json.loads(payload)
+
+        return WebhookEvent(event["id"], event["type"], event["data"]["object"])
+
+
+@pytest.fixture
+def payment_provider() -> FakePaymentProvider:
+    return FakePaymentProvider()
+
+
 @pytest.fixture(autouse=True)
 def fresh_rate_limits():
     """Every test starts with clean counters — all requests share one IP."""
@@ -145,6 +194,7 @@ async def client(
         db: AsyncSession,
         outbox: Outbox,
         receipt_reader: FakeReceiptReader,
+        payment_provider: FakePaymentProvider,
 ) -> AsyncGenerator[AsyncClient]:
     """An HTTP client wired to the app, sharing the test's session."""
 
@@ -154,6 +204,7 @@ async def client(
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_sender] = lambda: outbox
     app.dependency_overrides[get_receipt_reader] = lambda: receipt_reader
+    app.dependency_overrides[get_payment_provider] = lambda: payment_provider
 
     async with AsyncClient(
             transport=ASGITransport(app=app),

@@ -142,6 +142,7 @@ All routes are prefixed with `/api/v1`. 🔒 = requires `Authorization: Bearer
 | **Service records** | 🔒 `POST/GET /service-records/vehicle/{vehicle_id}` (paginated), 🔒 `GET/PUT/DELETE /service-records/{id}` |
 | **Receipts** | 🔒 `POST/GET /receipts/service-record/{id}`, 🔒 `GET /receipts/{id}/download-url`, 🔒 `DELETE /receipts/{id}` |
 | **Receipt scans (AI)** | 🔒 `POST /receipt-scans/vehicle/{vehicle_id}` (multipart), 🔒 `GET /receipt-scans/{id}`, 🔒 `POST /receipt-scans/{id}/service-record`, 🔒 `GET /receipt-scans/usage` |
+| **Billing** | 🔒 `POST /billing/checkout` (`{"interval": "month"\|"year"}`), 🔒 `POST /billing/portal`, 🔒 `GET /billing/subscription`, `POST /billing/webhook` (Stripe only, signature-checked) |
 | **Mileage logs** | 🔒 `POST/GET /mileage-logs/vehicle/{vehicle_id}` (paginated), 🔒 `DELETE /mileage-logs/{id}` |
 | **Documents** | 🔒 `POST/GET /documents/vehicle/{vehicle_id}` (multipart upload), 🔒 `GET/PUT/DELETE /documents/{id}`, 🔒 `GET /documents/{id}/download-url` |
 | **Reminders** | 🔒 `POST/GET /reminders/vehicle/{vehicle_id}` (`?include_completed=true`), 🔒 `GET/PUT/DELETE /reminders/{id}`, 🔒 `POST /reminders/{id}/complete` |
@@ -242,6 +243,39 @@ owner. Who may do what is decided in one place, `OwnershipService`:
 To try it for real, put a key in `.env` (`ANTHROPIC_API_KEY=...`), run
 `docker compose up -d api`, and use Swagger at `/docs`.
 
+### Paid plans (Stripe)
+
+- **Upgrade:** `POST /billing/checkout` returns a link to Stripe's hosted
+  checkout (monthly or yearly). Card details never touch this API.
+- **Manage:** `POST /billing/portal` returns a link to Stripe's billing portal:
+  change card, switch monthly/yearly, cancel, download invoices.
+- **Webhooks keep us in sync:** Stripe calls `POST /billing/webhook`; every
+  event's signature is verified, each event is handled once (Stripe can send
+  one twice), and the subscription is re-read from Stripe rather than trusted
+  from the event, so events arriving out of order can't leave stale state.
+- **`users.plan` is the one switch:** `active` / `trialing` / `past_due`
+  → `pro`; anything else → `free`. A failed card keeps Pro while Stripe
+  retries (the user gets an email); Pro ends when Stripe gives up and cancels.
+- **Emails:** welcome to Pro, payment failed, Pro ended.
+- Subscribing needs a verified email. No free trial: the free plan is the trial.
+- **Prices live in Stripe**, not in code — only their ids are config
+  (`STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`).
+- **Tax:** `STRIPE_AUTOMATIC_TAX=true` has Stripe calculate and collect sales
+  tax / VAT. Off by default — set up Stripe Tax in the dashboard first.
+- Without `STRIPE_SECRET_KEY`, checkout/portal/webhook answer 503 and
+  everything else works. Tests use a fake provider.
+
+**Trying it locally (Stripe test mode):**
+
+1. In the Stripe dashboard (test mode), create a product "Car Passport Pro"
+   with a monthly and a yearly recurring price. Put the secret key and both
+   price ids in `.env`.
+2. Install the Stripe CLI and forward webhooks:
+   `stripe listen --forward-to localhost:8000/api/v1/billing/webhook` —
+   it prints a `whsec_...` secret; put it in `.env` as `STRIPE_WEBHOOK_SECRET`.
+3. `docker compose up -d api`, call `POST /billing/checkout` (verified user),
+   open the link, and pay with test card `4242 4242 4242 4242`.
+
 ## Current status
 
 **Built:** the full vehicle catalog (makes → models → vehicles), JWT auth,
@@ -252,13 +286,13 @@ presigned download URLs work from a browser, not just inside the Docker
 network (`S3_PUBLIC_ENDPOINT_URL`). Email verification, password reset,
 refresh-token rotation, rate limiting and structured logging. Mileage logs,
 documents, reminders, a dashboard and a shareable history (web + PDF).
-AI receipt scanning with free/pro plan limits. 128 tests, all green.
+AI receipt scanning with free/pro plan limits, and Stripe billing. 145
+tests, all green.
 
 **Not built yet:**
 - Email reminders (needs a scheduled job — reminders show on the dashboard for now)
 - Cleanup job for expired refresh / one-time tokens, and for scanned
   receipts never saved as a record
-- Billing (Stripe) to move users between `free` and `pro`
 - Unicode fonts in the PDF (non-Latin text prints as `?`)
 
 See recent commit history / conversation notes for the reasoning behind

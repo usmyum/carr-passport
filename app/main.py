@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.core.logging import configure_logging, register_request_logging
+from app.modules.billing.router import router as billing_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.documents.router import router as documents_router
 from app.modules.garages.router import router as garages_router
@@ -55,6 +56,7 @@ for router in (
     dashboard_router,
     shares_router,
     public_history_router,
+    billing_router,
 ):
     app.include_router(
         router,

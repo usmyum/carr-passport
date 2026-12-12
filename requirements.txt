@@ -22,6 +22,9 @@ anthropic
 pillow
 pillow-heif
 
+# Billing
+stripe
+
 # PDF export of the shareable history
 fpdf2
 

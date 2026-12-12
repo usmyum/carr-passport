@@ -45,9 +45,10 @@ they never re-check for `None`. This is why routers are 3 lines each.
 ### What lives in `app/shared/`
 | File | Purpose |
 |---|---|
-| `exceptions.py` | `AppException` + `NotFound` / `Conflict` / `Unauthorized` / `Forbidden` / `Validation` / `TooManyRequests` / `PaymentRequired` / `ServiceUnavailable` / `Ai` / `Storage` |
+| `exceptions.py` | `AppException` + `NotFound` / `Conflict` / `Unauthorized` / `Forbidden` / `Validation` / `BadRequest` / `TooManyRequests` / `PaymentRequired` / `ServiceUnavailable` / `Ai` / `PaymentProvider` / `Storage` |
 | `handlers.py` | The one global exception handler. Registered in `main.py`. |
 | `repository.py` | `BaseRepository[T]` — `create` / `save` / `get_by_id` / `list` / `count` / `find_one` / `delete` |
+| `payments.py` | `PaymentProvider` ABC + `StripePaymentProvider`. All Stripe calls go through `get_payment_provider()`; nothing else imports `stripe`. |
 | `pagination.py` | `PageParams`, `Page[T]`, `get_page_params` dependency |
 | `security.py` | Password hashing (bcrypt) + JWT encode/decode. Model-free by design. |
 | `storage.py` | `Storage` ABC + `S3Storage`. All uploads go through `get_storage()`; `ensure_upload_allowed()` checks type and size. |

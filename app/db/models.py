@@ -5,6 +5,7 @@ Every new module must add its models here or migrations will silently miss
 the new tables.
 """
 
+from app.modules.billing.models import StripeEvent, Subscription
 from app.modules.documents.models import VehicleDocument
 from app.modules.garages.models import Garage
 from app.modules.makes.models import Make
@@ -30,6 +31,8 @@ __all__ = [
     "RefreshToken",
     "Reminder",
     "ServiceRecord",
+    "StripeEvent",
+    "Subscription",
     "User",
     "VehicleModel",
     "Vehicle",
