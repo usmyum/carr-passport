@@ -14,6 +14,7 @@ class ServiceRecordDraft(BaseModel):
     service_type: str | None = None
     description: str | None = None
     cost: Decimal | None = None
+    currency: str | None = None
     garage_id: int | None = Field(
         default=None,
         description="Set when the garage on the receipt matches one in the directory",

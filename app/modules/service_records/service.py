@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from app.modules.garages.repository import GarageRepository
 from app.modules.mileage_logs.service import MileageLogService
 from app.modules.ownerships.service import OwnershipService
@@ -7,6 +9,7 @@ from app.modules.service_records.schemas import (
     ServiceRecordCreate,
     ServiceRecordUpdate,
 )
+from app.modules.users.repository import UserRepository
 from app.shared.exceptions import (
     ForbiddenException,
     NotFoundException,
@@ -21,11 +24,13 @@ class ServiceRecordService:
         self,
         repository: ServiceRecordRepository,
         garage_repository: GarageRepository,
+        user_repository: UserRepository,
         ownership_service: OwnershipService,
         mileage_log_service: MileageLogService,
     ):
         self.repository = repository
         self.garage_repository = garage_repository
+        self.user_repository = user_repository
         self.ownership_service = ownership_service
         self.mileage_log_service = mileage_log_service
 
@@ -52,10 +57,17 @@ class ServiceRecordService:
                 data.odometer_reading,
             )
 
+        fields = data.model_dump()
+        fields["currency"] = await self._resolve_currency(
+            data.cost,
+            data.currency,
+            user_id,
+        )
+
         record = ServiceRecord(
             vehicle_id=vehicle_id,
             created_by_id=user_id,
-            **data.model_dump(),
+            **fields,
         )
 
         record = await self.repository.create(record)
@@ -156,6 +168,13 @@ class ServiceRecordService:
                 service_record_id=record.id,
             )
 
+        if "cost" in updates or "currency" in updates:
+            updates["currency"] = await self._resolve_currency(
+                updates.get("cost", record.cost),
+                updates.get("currency", record.currency),
+                user_id,
+            )
+
         for field, value in updates.items():
             setattr(record, field, value)
 
@@ -173,6 +192,31 @@ class ServiceRecordService:
         await self.repository.delete(record)
 
         await self.mileage_log_service.refresh_current_mileage(record.vehicle_id)
+
+    async def _resolve_currency(
+        self,
+        cost: Decimal | None,
+        currency: str | None,
+        user_id: int,
+    ) -> str | None:
+        """No cost, no currency. A cost without one is in the user's
+        preferred currency — and if they haven't set one, we ask rather
+        than guess."""
+
+        if cost is None:
+            return None
+
+        if currency is not None:
+            return currency
+
+        user = await self.user_repository.get_by_id(user_id)
+
+        if user is None or user.currency is None:
+            raise ValidationException(
+                "Set the cost's currency, or a preferred currency on your account"
+            )
+
+        return user.currency
 
     async def _ensure_garage_exists(self, garage_id: int) -> None:
 

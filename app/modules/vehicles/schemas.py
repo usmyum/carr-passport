@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.shared.i18n import CountryCode
+
 
 def normalise_code(value: Any) -> Any:
     """Plates and VINs are compared for uniqueness, so store one casing.
@@ -39,6 +41,11 @@ class VehicleCreate(BaseModel):
         description="Number plate",
     )
 
+    registration_country: CountryCode | None = Field(
+        default=None,
+        description="Where the plate was issued",
+    )
+
     current_mileage: int | None = Field(
         default=None,
         ge=0,
@@ -72,6 +79,8 @@ class VehicleUpdate(BaseModel):
         max_length=50,
     )
 
+    registration_country: CountryCode | None = None
+
     current_mileage: int | None = Field(
         default=None,
         ge=0,
@@ -92,6 +101,7 @@ class VehicleResponse(BaseModel):
     year: int
     vin: str
     registration_number: str | None
+    registration_country: str | None
     current_mileage: int | None
 
     access: Literal["owner", "past_owner"] = Field(

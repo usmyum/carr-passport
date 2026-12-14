@@ -172,6 +172,7 @@ async def create_service_record(
         "service_type": random.choice(SERVICE_TYPES),
         "description": fake.sentence(),
         "cost": str(Decimal(random.randrange(3000, 90000)) / 100),
+        "currency": "USD",
     }
 
     response = await client.post(

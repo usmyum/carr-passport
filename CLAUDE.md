@@ -56,6 +56,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `email.py` | `EmailSender` ABC + `SmtpEmailSender`. All email goes through `get_email_sender()`. |
 | `ai.py` | `ReceiptReader` ABC + `ClaudeReceiptReader`. All AI calls go through `get_receipt_reader()`; tests override it with a fake. |
 | `due.py` | `due_status()` → `overdue` / `due_soon` / `ok`. Used by documents, reminders, dashboard. |
+| `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
 | `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). |
 
 ### Error response shape

@@ -16,6 +16,7 @@ from app.modules.users.schemas import (
     ResetPasswordRequest,
     TokenResponse,
     UserResponse,
+    UserUpdate,
     VerifyEmailRequest,
 )
 from app.modules.users.service import UserService
@@ -183,3 +184,16 @@ async def get_me(
     current_user: CurrentUser,
 ):
     return current_user
+
+
+@users_router.patch(
+    "/me",
+    response_model=UserResponse,
+    summary="Update your preferences (country, locale, time zone, currency, units)",
+)
+async def update_me(
+    data: UserUpdate,
+    current_user: CurrentUser,
+    service: UserService = Depends(get_user_service),
+):
+    return await service.update_preferences(current_user, data)

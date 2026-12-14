@@ -31,6 +31,12 @@ class Garage(Base, TimestampMixin):
         nullable=True,
     )
 
+    # ISO 3166-1 alpha-2.
+    country: Mapped[str | None] = mapped_column(
+        String(2),
+        nullable=True,
+    )
+
     phone: Mapped[str | None] = mapped_column(
         String(50),
         nullable=True,

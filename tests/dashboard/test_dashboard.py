@@ -22,7 +22,7 @@ async def test_empty_dashboard(client: AsyncClient, auth_headers: dict):
     assert response.status_code == 200
     assert response.json() == {
         "vehicle_count": 0,
-        "total_spend": "0",
+        "total_spend": [],
         "due": [],
         "vehicles": [],
     }
@@ -37,7 +37,12 @@ async def test_dashboard_summarises_vehicles_and_due_items(
 
     await client.post(
         url,
-        json={"service_date": "2026-01-10", "description": "Tyres", "cost": "300.00"},
+        json={
+            "service_date": "2026-01-10",
+            "description": "Tyres",
+            "cost": "300.00",
+            "currency": "USD",
+        },
         headers=auth_headers,
     )
     await client.post(
@@ -46,6 +51,7 @@ async def test_dashboard_summarises_vehicles_and_due_items(
             "service_date": "2026-02-10",
             "description": "Oil change",
             "cost": "89.50",
+            "currency": "USD",
             "odometer_reading": 40_000,
         },
         headers=auth_headers,
@@ -77,7 +83,7 @@ async def test_dashboard_summarises_vehicles_and_due_items(
     body = (await client.get("/api/v1/dashboard", headers=auth_headers)).json()
 
     assert body["vehicle_count"] == 1
-    assert body["total_spend"] == "389.50"
+    assert body["total_spend"] == [{"currency": "USD", "amount": "389.50"}]
 
     assert [(i["type"], i["title"], i["status"]) for i in body["due"]] == [
         ("reminder", "Wipers", "overdue"),
@@ -103,7 +109,12 @@ async def test_sold_vehicle_leaves_the_dashboard(
 ):
     await client.post(
         f"/api/v1/service-records/vehicle/{vehicle['id']}",
-        json={"service_date": "2026-01-10", "description": "Tyres", "cost": "300.00"},
+        json={
+            "service_date": "2026-01-10",
+            "description": "Tyres",
+            "cost": "300.00",
+            "currency": "USD",
+        },
         headers=auth_headers,
     )
 
@@ -118,4 +129,35 @@ async def test_sold_vehicle_leaves_the_dashboard(
     # spending isn't theirs.
     assert buyer["vehicle_count"] == 1
     assert buyer["vehicles"][0]["last_service"]["description"] == "Tyres"
-    assert buyer["total_spend"] == "0"
+    assert buyer["total_spend"] == []
+
+
+async def test_spend_is_totalled_per_currency(
+    client: AsyncClient,
+    vehicle: dict,
+    auth_headers: dict,
+):
+    """A car bought in one country and serviced in another: the totals
+    stay apart rather than adding pounds to euros."""
+
+    for cost, currency in (("100.00", "GBP"), ("50.00", "EUR"), ("20.00", "GBP")):
+        await client.post(
+            f"/api/v1/service-records/vehicle/{vehicle['id']}",
+            json={
+                "service_date": "2026-01-10",
+                "description": "Work",
+                "cost": cost,
+                "currency": currency,
+            },
+            headers=auth_headers,
+        )
+
+    body = (await client.get("/api/v1/dashboard", headers=auth_headers)).json()
+
+    expected = [
+        {"currency": "EUR", "amount": "50.00"},
+        {"currency": "GBP", "amount": "120.00"},
+    ]
+
+    assert body["total_spend"] == expected
+    assert body["vehicles"][0]["total_spend"] == expected

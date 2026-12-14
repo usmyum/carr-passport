@@ -53,6 +53,13 @@ class Vehicle(Base, TimestampMixin):
         index=True,
     )
 
+    # Where the plate was issued (ISO 3166-1 alpha-2). A plate alone isn't
+    # unique worldwide; plate + country is.
+    registration_country: Mapped[str | None] = mapped_column(
+        String(2),
+        nullable=True,
+    )
+
     # The latest mileage log reading — kept in sync by `MileageLogService`.
     current_mileage: Mapped[int | None] = mapped_column(
         Integer,

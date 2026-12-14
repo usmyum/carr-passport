@@ -5,6 +5,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.config import settings
+from app.shared.i18n import Money
 
 
 class ShareCreate(BaseModel):
@@ -61,6 +62,7 @@ class PublicVehicle(BaseModel):
     model: str
     vin: str
     registration_number: str | None
+    registration_country: str | None
     current_mileage: int | None
     owner_count: int
 
@@ -71,6 +73,7 @@ class PublicServiceRecord(BaseModel):
     service_type: str | None
     description: str
     cost: Decimal | None
+    currency: str | None
     garage: str | None
     receipt_count: int
 
@@ -84,7 +87,7 @@ class PublicHistory(BaseModel):
     vehicle: PublicVehicle
     service_records: list[PublicServiceRecord] = Field(description="Newest first")
     mileage: list[PublicMileageReading] = Field(description="Oldest first")
-    total_spend: Decimal
+    total_spend: list[Money] = Field(description="One total per currency")
     generated_at: datetime
     link_expires_at: datetime
 

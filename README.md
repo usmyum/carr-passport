@@ -150,7 +150,7 @@ All routes are prefixed with `/api/v1`. 🔒 = requires `Authorization: Bearer
 | Domain | Routes |
 |---|---|
 | **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` (rotates), `POST /auth/logout`, `POST /auth/verify-email`, 🔒 `POST /auth/resend-verification`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
-| **Users** | 🔒 `GET /users/me` |
+| **Users** | 🔒 `GET /users/me`, 🔒 `PATCH /users/me` (country, locale, time zone, currency, distance unit) |
 | **Makes** | `POST/GET /makes`, `GET/PUT/DELETE /makes/{id}` — public catalog |
 | **Vehicle models** | `POST /models/make/{make_id}`, `GET /models?make_id=`, `GET/PUT/DELETE /models/{id}` — public catalog |
 | **Vehicles** | 🔒 `POST/GET /vehicles` (paginated, `?include_past=true` adds cars you sold), 🔒 `GET/PUT/DELETE /vehicles/{id}` |
@@ -220,10 +220,16 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   an optional repeat (`repeat_months` / `repeat_km`). Completing a repeating
   one schedules the next from the day and mileage it was done. Private to the
   current owner.
+- **Countries, currencies, units:** codes only — ISO 3166 countries (`GB`),
+  ISO 4217 currencies (`USD`), BCP 47 locales (`en-GB`), IANA time zones.
+  A cost always carries its currency (defaulting to the user's preferred
+  one), and totals come back one per currency, never added across them.
+  Distances are km in the DB and the API; `distance_unit` is a display
+  preference for clients. See `app/shared/i18n.py`.
 - **Status everywhere** comes from `app/shared/due.py`: `overdue`, `due_soon`
   (within 30 days or 1,000 km) or `ok`.
 - **Dashboard:** overdue and due-soon items across all your cars, most urgent
-  first; spend on records you added; last service and mileage per car. For
+  first; spend on records you added (per currency); last service and mileage per car. For
   documents, only the newest expiry per kind counts, so a renewed policy
   doesn't leave last year's showing as expired.
 - **Shareable history:** a read-only link (1–365 days, default 30) showing the

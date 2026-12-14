@@ -29,6 +29,7 @@ async def test_public_history(
             "description": "Timing belt — replaced at 60k",
             "odometer_reading": 60_000,
             "cost": "450.00",
+            "currency": "EUR",
             "garage_id": garage["id"],
         },
         headers=auth_headers,
@@ -58,7 +59,8 @@ async def test_public_history(
     assert body["service_records"][0]["garage"] == "Joe's Auto Shop"
     assert body["service_records"][0]["receipt_count"] == 1
     assert body["mileage"] == [{"recorded_on": "2026-02-10", "odometer": 60_000}]
-    assert body["total_spend"] == "450.00"
+    assert body["service_records"][0]["currency"] == "EUR"
+    assert body["total_spend"] == [{"currency": "EUR", "amount": "450.00"}]
 
     # Nothing identifying the owner leaks into the public page.
     assert "owner@example.com" not in response.text

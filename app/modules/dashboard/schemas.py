@@ -1,10 +1,10 @@
 from datetime import date
-from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.shared.due import DueStatus
+from app.shared.i18n import Money
 
 
 class DueItem(BaseModel):
@@ -32,14 +32,16 @@ class DashboardVehicle(BaseModel):
     registration_number: str | None
     current_mileage: int | None
     last_service: LastService | None
-    total_spend: Decimal = Field(description="Costs on service records you added")
+    total_spend: list[Money] = Field(
+        description="Costs on service records you added, one total per currency",
+    )
     overdue_count: int
     due_soon_count: int
 
 
 class DashboardResponse(BaseModel):
     vehicle_count: int
-    total_spend: Decimal
+    total_spend: list[Money] = Field(description="One total per currency")
 
     due: list[DueItem] = Field(
         description="Overdue and due-soon items across all your vehicles, "

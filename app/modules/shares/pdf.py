@@ -1,5 +1,7 @@
 """Render the public history as a PDF a buyer can download or print."""
 
+from decimal import Decimal
+
 from fpdf import FPDF
 from fpdf.fonts import FontFace
 
@@ -37,6 +39,23 @@ def _km(value: int | None) -> str:
     return f"{value:,} km" if value is not None else "-"
 
 
+def _money(amount: Decimal | None, currency: str | None) -> str:
+    """`USD 1,250.00` — the code rather than a symbol, since `$` alone
+    could be any of a dozen dollars."""
+
+    return f"{currency} {amount:,.2f}" if amount is not None else "-"
+
+
+def _registration(vehicle) -> str:
+    if not vehicle.registration_number:
+        return "-"
+
+    if vehicle.registration_country:
+        return f"{vehicle.registration_number} ({vehicle.registration_country})"
+
+    return vehicle.registration_number
+
+
 def render_history_pdf(history: PublicHistory) -> bytes:
 
     vehicle = history.vehicle
@@ -52,11 +71,14 @@ def render_history_pdf(history: PublicHistory) -> bytes:
 
     for label, value in (
         ("VIN", vehicle.vin),
-        ("Registration", vehicle.registration_number or "-"),
+        ("Registration", _registration(vehicle)),
         ("Current mileage", _km(vehicle.current_mileage)),
         ("Owners", vehicle.owner_count),
         ("Service records", len(history.service_records)),
-        ("Total spent on recorded work", f"{history.total_spend:,.2f}"),
+        (
+            "Total spent on recorded work",
+            ", ".join(_money(t.amount, t.currency) for t in history.total_spend) or "-",
+        ),
         ("Generated", history.generated_at.strftime("%Y-%m-%d %H:%M UTC")),
     ):
         pdf.cell(55, 6, _text(label))
@@ -69,7 +91,7 @@ def render_history_pdf(history: PublicHistory) -> bytes:
 
     if history.service_records:
         with pdf.table(
-            col_widths=(22, 22, 25, 63, 33, 20),
+            col_widths=(22, 22, 25, 56, 32, 28),
             headings_style=FontFace(emphasis="BOLD"),
             text_align=("LEFT", "RIGHT", "LEFT", "LEFT", "LEFT", "RIGHT"),
         ) as table:
@@ -88,7 +110,7 @@ def render_history_pdf(history: PublicHistory) -> bytes:
                     _text(record.service_type or "-"),
                     _text(work),
                     _text(record.garage or "-"),
-                    f"{record.cost:,.2f}" if record.cost is not None else "-",
+                    _money(record.cost, record.currency),
                 ])
     else:
         pdf.cell(0, 6, "No service records yet.", new_x="LMARGIN", new_y="NEXT")
