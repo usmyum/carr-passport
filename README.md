@@ -82,6 +82,17 @@ The API is now at `http://localhost:8000`, interactive docs at
 `http://localhost:8000/docs`, MinIO console at `http://localhost:9001`
 (`minioadmin` / `minioadmin`).
 
+> **Had MinIO running before December 2026?** The old `minio/minio` image ran
+> as root; the Chainguard image runs as user 65532 and can't write to the old
+> volume. Hand it over once:
+>
+> ```bash
+> docker compose stop minio
+> docker run --rm --user 0 --entrypoint chown -v car-passport_minio_data:/data \
+>   cgr.dev/chainguard/minio:latest -R 65532:65532 /data
+> docker compose up -d
+> ```
+
 ### Seed some demo data
 
 ```bash
