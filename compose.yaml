@@ -37,8 +37,10 @@ services:
       timeout: 5s
       retries: 5
 
+  # MinIO stopped publishing Docker images in 2025; Chainguard rebuilds the
+  # same server. It runs as a non-root user (65532).
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     container_name: car-passport-minio
     command: server /data --console-address ":9001"
     environment:
@@ -55,9 +57,10 @@ services:
       timeout: 5s
       retries: 5
 
-  # Runs once at startup to create the bucket, then exits.
+  # Runs once at startup to create the bucket, then exits. Reuses the server
+  # image, which ships `mc` and a shell (the minio-client image has no shell).
   minio-init:
-    image: minio/mc:latest
+    image: cgr.dev/chainguard/minio:latest
     container_name: car-passport-minio-init
     depends_on:
       minio:
