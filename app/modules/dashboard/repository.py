@@ -42,19 +42,25 @@ class DashboardRepository:
         self,
         vehicle_ids: list[int],
         user_id: int,
-    ) -> dict[int, Decimal]:
-        """What the user has spent: costs on records they added."""
+    ) -> list[tuple[int, str, Decimal]]:
+        """What the user has spent: costs on records they added, as
+        (vehicle_id, currency, total) — currencies are never added together."""
 
         result = await self.db.execute(
-            select(ServiceRecord.vehicle_id, func.sum(ServiceRecord.cost))
+            select(
+                ServiceRecord.vehicle_id,
+                ServiceRecord.currency,
+                func.sum(ServiceRecord.cost),
+            )
             .where(
                 ServiceRecord.vehicle_id.in_(vehicle_ids),
                 ServiceRecord.created_by_id == user_id,
+                ServiceRecord.cost.is_not(None),
             )
-            .group_by(ServiceRecord.vehicle_id)
+            .group_by(ServiceRecord.vehicle_id, ServiceRecord.currency)
         )
 
-        return {vehicle_id: total or Decimal(0) for vehicle_id, total in result.all()}
+        return [tuple(row) for row in result.all()]
 
     async def last_service_by_vehicle(
         self,

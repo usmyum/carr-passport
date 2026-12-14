@@ -21,6 +21,7 @@ from app.modules.users.schemas import (
     LoginRequest,
     RegisterRequest,
     ResetPasswordRequest,
+    UserUpdate,
 )
 from app.shared.email import Email, EmailSender
 from app.shared.exceptions import (
@@ -167,6 +168,23 @@ class UserService:
             raise ConflictException("Your email is already verified")
 
         await self._send_verification_email(user)
+
+    # ---- preferences ---------------------------------------------------------
+
+    async def update_preferences(self, user: User, data: UserUpdate) -> User:
+
+        updates = data.model_dump(exclude_unset=True)
+
+        # These two always have a value; null would mean "unknown", which
+        # they never are.
+        for field in ("timezone", "distance_unit"):
+            if field in updates and updates[field] is None:
+                raise ValidationException(f"{field} cannot be empty")
+
+        for field, value in updates.items():
+            setattr(user, field, value)
+
+        return await self.repository.save(user)
 
     # ---- password reset ------------------------------------------------------
 

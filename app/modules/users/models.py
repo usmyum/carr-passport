@@ -5,6 +5,7 @@ from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, utc_now
+from app.shared.i18n import DistanceUnit
 
 
 class UserPlan(StrEnum):
@@ -44,6 +45,43 @@ class User(Base, TimestampMixin):
         nullable=False,
         default=UserPlan.FREE,
         server_default=UserPlan.FREE,
+    )
+
+    # Preferences — all optional except where a safe default exists.
+    # ISO 3166-1 alpha-2, e.g. "GB".
+    country: Mapped[str | None] = mapped_column(
+        String(2),
+        nullable=True,
+    )
+
+    # BCP 47, e.g. "en-GB". Clients use it for language and formatting.
+    locale: Mapped[str | None] = mapped_column(
+        String(35),
+        nullable=True,
+    )
+
+    # IANA, e.g. "Europe/London". Times are stored in UTC; this is for
+    # showing them (and, later, sending reminders at a sensible hour).
+    timezone: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="UTC",
+        server_default="UTC",
+    )
+
+    # ISO 4217. A new service record's cost is in this currency unless
+    # the record says otherwise.
+    currency: Mapped[str | None] = mapped_column(
+        String(3),
+        nullable=True,
+    )
+
+    # Display only — the API always speaks km.
+    distance_unit: Mapped[str] = mapped_column(
+        String(2),
+        nullable=False,
+        default=DistanceUnit.KM,
+        server_default=DistanceUnit.KM,
     )
 
     @property

@@ -19,6 +19,7 @@ from app.shared.exceptions import (
     PaymentRequiredException,
     ValidationException,
 )
+from app.shared.i18n import is_currency
 from app.shared.storage import Storage, build_object_key, ensure_upload_allowed
 
 
@@ -198,6 +199,11 @@ class ReceiptScanService:
         if odometer is not None and odometer < 0:
             odometer = None
 
+        currency = (extraction.currency or "").strip().upper() or None
+        if currency is not None and not is_currency(currency):
+            warnings.append(f"Couldn't understand the currency {extraction.currency!r}.")
+            currency = None
+
         garage_id = None
         if extraction.garage_name:
             garage = await self.garage_repository.find_by_name_ignoring_case(
@@ -227,6 +233,7 @@ class ReceiptScanService:
             ),
             description=description or None,
             cost=to_money(extraction.total),
+            currency=currency,
             garage_id=garage_id,
         )
 

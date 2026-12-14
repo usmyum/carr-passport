@@ -1,5 +1,4 @@
 from datetime import date
-from decimal import Decimal
 
 from app.db.base import utc_now
 from app.modules.dashboard.repository import DashboardRepository
@@ -13,6 +12,7 @@ from app.modules.documents.models import DocumentKind, VehicleDocument
 from app.modules.reminders.service import reminder_status
 from app.modules.vehicles.models import Vehicle
 from app.shared.due import DueStatus, due_status
+from app.shared.i18n import totals_by_currency
 
 
 def vehicle_name(vehicle: Vehicle) -> str:
@@ -115,7 +115,9 @@ class DashboardService:
 
         return DashboardResponse(
             vehicle_count=len(vehicles),
-            total_spend=sum(spend.values(), Decimal(0)),
+            total_spend=totals_by_currency(
+                (currency, total) for _, currency, total in spend
+            ),
             due=due,
             vehicles=summaries,
         )
@@ -140,7 +142,11 @@ class DashboardService:
                 if last
                 else None
             ),
-            total_spend=spend.get(vehicle.id, Decimal(0)),
+            total_spend=totals_by_currency(
+                (currency, total)
+                for vehicle_id, currency, total in spend
+                if vehicle_id == vehicle.id
+            ),
             overdue_count=sum(item.status == DueStatus.OVERDUE for item in mine),
             due_soon_count=sum(item.status == DueStatus.DUE_SOON for item in mine),
         )

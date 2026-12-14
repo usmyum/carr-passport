@@ -35,6 +35,7 @@ async def test_scan_returns_a_draft(
         "service_type": "Oil change",
         "description": "Oil and filter change",
         "cost": "89.50",
+        "currency": "GBP",
         # "JOE'S AUTO SHOP" on the receipt matched the directory entry.
         "garage_id": garage["id"],
     }
@@ -72,6 +73,7 @@ async def test_saving_the_draft_creates_a_record_with_the_receipt(
     assert saved.status_code == 201
     assert saved.json()["description"] == "Oil + filter (annual service)"
     assert saved.json()["cost"] == "89.50"
+    assert saved.json()["currency"] == "GBP"
 
     receipts = await client.get(
         f"/api/v1/receipts/service-record/{saved.json()['id']}",

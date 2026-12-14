@@ -2,7 +2,7 @@ from datetime import date as date_type
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -14,6 +14,15 @@ if TYPE_CHECKING:
 
 class ServiceRecord(Base, TimestampMixin):
     __tablename__ = "service_records"
+
+    # A cost means nothing without its currency, and a currency nothing
+    # without a cost.
+    __table_args__ = (
+        CheckConstraint(
+            "(cost IS NULL) = (currency IS NULL)",
+            name="ck_service_records_cost_has_currency",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
@@ -72,6 +81,12 @@ class ServiceRecord(Base, TimestampMixin):
 
     cost: Mapped[Decimal | None] = mapped_column(
         Numeric(10, 2),
+        nullable=True,
+    )
+
+    # ISO 4217, e.g. "USD".
+    currency: Mapped[str | None] = mapped_column(
+        String(3),
         nullable=True,
     )
 

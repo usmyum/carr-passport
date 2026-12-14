@@ -20,6 +20,7 @@ class GarageService:
             name=name,
             slug=generate_slug(name),
             address=data.address,
+            country=data.country,
             phone=data.phone,
             email=data.email,
             notes=data.notes,
@@ -57,6 +58,7 @@ class GarageService:
         garage.name = name
         garage.slug = generate_slug(name)
         garage.address = data.address
+        garage.country = data.country
         garage.phone = data.phone
         garage.email = data.email
         garage.notes = data.notes

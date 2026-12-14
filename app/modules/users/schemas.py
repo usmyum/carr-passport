@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.shared.i18n import CountryCode, CurrencyCode, DistanceUnit, Locale, Timezone
+
 
 class RegisterRequest(BaseModel):
     email: EmailStr
@@ -51,6 +53,24 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class UserUpdate(BaseModel):
+    """Preferences. Send only what changes; `null` clears an optional one."""
+
+    country: CountryCode | None = None
+    locale: Locale | None = None
+    timezone: Timezone | None = None
+
+    currency: CurrencyCode | None = Field(
+        default=None,
+        description="Used for a service record's cost when it doesn't name one",
+    )
+
+    distance_unit: DistanceUnit | None = Field(
+        default=None,
+        description="How the app shows distances. The API itself is always km.",
+    )
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -60,6 +80,12 @@ class UserResponse(BaseModel):
     email_verified: bool = Field(validation_alias="is_email_verified")
 
     plan: Literal["free", "pro"]
+
+    country: str | None
+    locale: str | None
+    timezone: str
+    currency: str | None
+    distance_unit: DistanceUnit
 
     created_at: datetime
     updated_at: datetime

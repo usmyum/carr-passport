@@ -13,6 +13,7 @@ async def test_create_vehicle(
             "year": 2019,
             "vin": "jtdbr32e720012345",
             "registration_number": "abc-123",
+            "registration_country": "gb",
             "current_mileage": 84000,
         },
         headers=auth_headers,
@@ -25,6 +26,7 @@ async def test_create_vehicle(
     assert body["year"] == 2019
     assert body["vin"] == "JTDBR32E720012345"
     assert body["registration_number"] == "ABC-123"
+    assert body["registration_country"] == "GB"
     assert body["access"] == "owner"
 
 

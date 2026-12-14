@@ -4,7 +4,7 @@ from httpx import AsyncClient
 async def test_create_garage(client: AsyncClient):
     response = await client.post(
         "/api/v1/garages",
-        json={"name": "Joe's Auto Shop", "phone": "555-1234"},
+        json={"name": "Joe's Auto Shop", "phone": "555-1234", "country": "pk"},
     )
 
     assert response.status_code == 201
@@ -12,6 +12,7 @@ async def test_create_garage(client: AsyncClient):
     body = response.json()
 
     assert body["name"] == "Joe's Auto Shop"
+    assert body["country"] == "PK"
     assert body["slug"] == "joe-s-auto-shop"
 
 
@@ -69,3 +70,13 @@ async def test_delete_garage(client: AsyncClient):
     follow_up = await client.get(f"/api/v1/garages/{garage_id}")
 
     assert follow_up.status_code == 404
+
+
+async def test_unknown_country_is_rejected(client: AsyncClient):
+    response = await client.post(
+        "/api/v1/garages",
+        json={"name": "Nowhere Motors", "country": "XX"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["details"][0]["field"] == "country"

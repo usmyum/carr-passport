@@ -15,6 +15,7 @@ from app.modules.ownerships.dependencies import get_ownership_service
 from app.modules.ownerships.service import OwnershipService
 from app.modules.service_records.repository import ServiceRecordRepository
 from app.modules.service_records.service import ServiceRecordService
+from app.modules.users.repository import UserRepository
 
 
 def get_service_record_service(
@@ -26,6 +27,7 @@ def get_service_record_service(
     return ServiceRecordService(
         repository=ServiceRecordRepository(db),
         garage_repository=GarageRepository(db),
+        user_repository=UserRepository(db),
         ownership_service=ownership_service,
         mileage_log_service=mileage_log_service,
     )

@@ -22,6 +22,9 @@ anthropic
 pillow
 pillow-heif
 
+# Country / currency / language code lists
+pycountry
+
 # Billing
 stripe
 

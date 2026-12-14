@@ -1,6 +1,5 @@
 import asyncio
 from datetime import timedelta
-from decimal import Decimal
 
 from app.db.base import utc_now
 from app.modules.mileage_logs.repository import MileageLogRepository
@@ -17,6 +16,7 @@ from app.modules.shares.schemas import (
 )
 from app.modules.vehicles.repository import VehicleRepository
 from app.shared.exceptions import NotFoundException
+from app.shared.i18n import totals_by_currency
 from app.shared.security import generate_one_time_token
 
 
@@ -114,6 +114,7 @@ class ShareService:
                 model=model,
                 vin=vehicle.vin,
                 registration_number=vehicle.registration_number,
+                registration_country=vehicle.registration_country,
                 current_mileage=vehicle.current_mileage,
                 owner_count=await self.ownership_service.count_owners(vehicle.id),
             ),
@@ -124,6 +125,7 @@ class ShareService:
                     service_type=record.service_type,
                     description=record.description,
                     cost=record.cost,
+                    currency=record.currency,
                     garage=record.garage.name if record.garage else None,
                     receipt_count=receipt_count,
                 )
@@ -136,9 +138,10 @@ class ShareService:
                 )
                 for reading in readings
             ],
-            total_spend=sum(
-                (record.cost for record, _ in records if record.cost is not None),
-                Decimal(0),
+            total_spend=totals_by_currency(
+                (record.currency, record.cost)
+                for record, _ in records
+                if record.cost is not None
             ),
             generated_at=utc_now(),
             link_expires_at=share.expires_at,
