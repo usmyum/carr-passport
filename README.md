@@ -125,6 +125,12 @@ docker compose exec api ruff check .
 CI (`.github/workflows/ci.yml`) runs the lint and the full test suite on every
 push to `main` and every pull request.
 
+## Contributing
+
+`main` is protected: every change goes through a branch, a pull request and a
+green CI run, then a squash merge. Branch naming, commit style and the full
+workflow are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## API overview
 
 All routes are prefixed with `/api/v1`. 🔒 = requires `Authorization: Bearer
