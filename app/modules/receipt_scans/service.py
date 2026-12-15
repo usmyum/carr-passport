@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from uuid import UUID
 
 from app.db.base import utc_now
 from app.modules.garages.repository import GarageRepository
@@ -66,7 +67,7 @@ class ReceiptScanService:
 
     async def scan(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         filename: str,
         content_type: str,
         content: bytes,
@@ -112,7 +113,7 @@ class ReceiptScanService:
 
         return await self.repository.create(scan)
 
-    async def get(self, scan_id: int, user_id: int) -> ReceiptScan:
+    async def get(self, scan_id: UUID, user_id: UUID) -> ReceiptScan:
 
         scan = await self.repository.get_by_id(scan_id)
 
@@ -123,9 +124,9 @@ class ReceiptScanService:
 
     async def create_service_record(
         self,
-        scan_id: int,
+        scan_id: UUID,
         data: ServiceRecordCreate,
-        user_id: int,
+        user_id: UUID,
     ) -> ServiceRecord:
         """Save the (owner-checked) draft as a record, with the scanned
         file attached as its receipt."""
@@ -182,7 +183,7 @@ class ReceiptScanService:
 
     async def _build_draft(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         extraction: ReceiptExtraction,
     ) -> tuple[ServiceRecordDraft, list[str]]:
         """Turn the model's raw reading into form fields, adding a warning

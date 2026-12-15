@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +24,7 @@ class DashboardRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def current_vehicles(self, user_id: int) -> list[Vehicle]:
+    async def current_vehicles(self, user_id: UUID) -> list[Vehicle]:
 
         result = await self.db.execute(
             select(Vehicle)
@@ -40,9 +41,9 @@ class DashboardRepository:
 
     async def spend_by_vehicle(
         self,
-        vehicle_ids: list[int],
-        user_id: int,
-    ) -> list[tuple[int, str, Decimal]]:
+        vehicle_ids: list[UUID],
+        user_id: UUID,
+    ) -> list[tuple[UUID, str, Decimal]]:
         """What the user has spent: costs on records they added, as
         (vehicle_id, currency, total) — currencies are never added together."""
 
@@ -64,8 +65,8 @@ class DashboardRepository:
 
     async def last_service_by_vehicle(
         self,
-        vehicle_ids: list[int],
-    ) -> dict[int, ServiceRecord]:
+        vehicle_ids: list[UUID],
+    ) -> dict[UUID, ServiceRecord]:
 
         result = await self.db.execute(
             select(ServiceRecord)
@@ -82,8 +83,8 @@ class DashboardRepository:
 
     async def open_reminders(
         self,
-        vehicle_ids: list[int],
-        user_id: int,
+        vehicle_ids: list[UUID],
+        user_id: UUID,
     ) -> list[Reminder]:
 
         result = await self.db.execute(
@@ -98,8 +99,8 @@ class DashboardRepository:
 
     async def expiring_documents(
         self,
-        vehicle_ids: list[int],
-        user_id: int,
+        vehicle_ids: list[UUID],
+        user_id: UUID,
     ) -> list[VehicleDocument]:
 
         result = await self.db.execute(

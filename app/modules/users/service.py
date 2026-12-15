@@ -2,6 +2,7 @@ import logging
 import uuid
 from collections.abc import Callable
 from datetime import timedelta
+from uuid import UUID
 
 from app.core.config import settings
 from app.db.base import utc_now
@@ -337,7 +338,7 @@ class UserService:
 
         return one_time
 
-    async def _get_user(self, user_id: int) -> User:
+    async def _get_user(self, user_id: UUID) -> User:
 
         user = await self.repository.get_by_id(user_id)
 

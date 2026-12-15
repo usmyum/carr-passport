@@ -1,10 +1,11 @@
 from datetime import datetime
 from enum import StrEnum
+from uuid import UUID
 
 from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, utc_now
+from app.db.base import Base, TimestampMixin, new_id, utc_now
 from app.shared.i18n import DistanceUnit
 
 
@@ -16,9 +17,9 @@ class UserPlan(StrEnum):
 class User(Base, TimestampMixin):
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
     email: Mapped[str] = mapped_column(
@@ -106,7 +107,7 @@ class RefreshToken(Base):
         primary_key=True,
     )
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",
@@ -149,12 +150,12 @@ class OneTimeToken(Base):
 
     __tablename__ = "one_time_tokens"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",

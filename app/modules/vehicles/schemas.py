@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -20,7 +21,7 @@ def normalise_code(value: Any) -> Any:
 
 
 class VehicleCreate(BaseModel):
-    model_id: int
+    model_id: UUID
 
     year: int = Field(
         ge=1886,
@@ -59,7 +60,7 @@ class VehicleCreate(BaseModel):
 
 
 class VehicleUpdate(BaseModel):
-    model_id: int | None = None
+    model_id: UUID | None = None
 
     year: int | None = Field(
         default=None,
@@ -96,8 +97,8 @@ class VehicleUpdate(BaseModel):
 class VehicleResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    model_id: int
+    id: UUID
+    model_id: UUID
     year: int
     vin: str
     registration_number: str | None

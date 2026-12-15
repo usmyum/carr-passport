@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -80,7 +82,7 @@ async def get_scan_usage(
     dependencies=[Depends(rate_limit("receipt_scan", 20, 3600))],
 )
 async def scan_receipt(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     file: UploadFile = File(...),
     reader: ReceiptReader = Depends(get_receipt_reader),
@@ -106,7 +108,7 @@ async def scan_receipt(
     summary="Get a receipt scan and its draft",
 )
 async def get_receipt_scan(
-    scan_id: int,
+    scan_id: UUID,
     current_user: CurrentUser,
     service: ReceiptScanService = Depends(get_receipt_scan_service),
 ):
@@ -122,7 +124,7 @@ async def get_receipt_scan(
     summary="Save the checked draft as a service record, with the receipt attached",
 )
 async def create_service_record_from_scan(
-    scan_id: int,
+    scan_id: UUID,
     data: ServiceRecordCreate,
     current_user: CurrentUser,
     service: ReceiptScanService = Depends(get_receipt_scan_service),

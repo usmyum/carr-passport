@@ -1,10 +1,11 @@
 from datetime import date as date_type
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 
 class Reminder(Base, TimestampMixin):
@@ -17,12 +18,12 @@ class Reminder(Base, TimestampMixin):
 
     __tablename__ = "reminders"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -31,7 +32,7 @@ class Reminder(Base, TimestampMixin):
         index=True,
     )
 
-    created_by_id: Mapped[int] = mapped_column(
+    created_by_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",

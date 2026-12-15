@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,7 +49,7 @@ def get_share_service(
     summary="Create a read-only link to this vehicle's history",
 )
 async def create_share(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     data: ShareCreate | None = None,
     service: ShareService = Depends(get_share_service),
@@ -67,7 +69,7 @@ async def create_share(
     summary="List the links you've made for a vehicle",
 )
 async def get_shares(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     service: ShareService = Depends(get_share_service),
 ):
@@ -82,7 +84,7 @@ async def get_shares(
     summary="Revoke a link",
 )
 async def revoke_share(
-    share_id: int,
+    share_id: UUID,
     current_user: CurrentUser,
     service: ShareService = Depends(get_share_service),
 ):

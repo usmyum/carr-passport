@@ -2,6 +2,8 @@ from datetime import UTC
 
 from httpx import AsyncClient
 
+from app.shared.security import create_access_token
+
 
 async def test_register(client: AsyncClient):
     response = await client.post(
@@ -124,6 +126,20 @@ async def test_get_me_with_refresh_token_returns_401(
     response = await client.get(
         "/api/v1/users/me",
         headers={"Authorization": f"Bearer {user['refresh_token']}"},
+    )
+
+    assert response.status_code == 401
+
+
+async def test_token_from_before_uuid_ids_is_rejected(client: AsyncClient):
+    """Access tokens issued when user ids were integers carry `sub: "5"`:
+    a clean 401, so the app just asks the user to log in again."""
+
+    token = create_access_token(5)
+
+    response = await client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 401

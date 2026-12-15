@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +45,7 @@ def get_document_service(
     summary="Upload a document (insurance, registration, inspection…)",
 )
 async def upload_document(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     file: UploadFile = File(...),
     kind: DocumentKind = Form(...),
@@ -76,7 +77,7 @@ async def upload_document(
     summary="List your documents for a vehicle, soonest expiry first",
 )
 async def get_documents(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     service: DocumentService = Depends(get_document_service),
 ):
@@ -89,7 +90,7 @@ async def get_documents(
     summary="Get a document",
 )
 async def get_document(
-    document_id: int,
+    document_id: UUID,
     current_user: CurrentUser,
     service: DocumentService = Depends(get_document_service),
 ):
@@ -102,7 +103,7 @@ async def get_document(
     summary="Get a temporary download link for a document",
 )
 async def get_document_download_url(
-    document_id: int,
+    document_id: UUID,
     current_user: CurrentUser,
     service: DocumentService = Depends(get_document_service),
 ):
@@ -117,7 +118,7 @@ async def get_document_download_url(
     summary="Update a document's details (e.g. a renewed expiry date)",
 )
 async def update_document(
-    document_id: int,
+    document_id: UUID,
     data: DocumentUpdate,
     current_user: CurrentUser,
     service: DocumentService = Depends(get_document_service),
@@ -131,7 +132,7 @@ async def update_document(
     summary="Delete a document",
 )
 async def delete_document(
-    document_id: int,
+    document_id: UUID,
     current_user: CurrentUser,
     service: DocumentService = Depends(get_document_service),
 ):

@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import update
 
@@ -19,7 +20,7 @@ class RefreshTokenRepository(BaseRepository[RefreshToken]):
     async def revoke_family(self, family_id: str, now: datetime) -> None:
         await self._revoke(RefreshToken.family_id == family_id, now)
 
-    async def revoke_all_for_user(self, user_id: int, now: datetime) -> None:
+    async def revoke_all_for_user(self, user_id: UUID, now: datetime) -> None:
         await self._revoke(RefreshToken.user_id == user_id, now)
 
     async def _revoke(self, condition, now: datetime) -> None:
@@ -41,7 +42,7 @@ class OneTimeTokenRepository(BaseRepository[OneTimeToken]):
 
     async def invalidate_unused(
         self,
-        user_id: int,
+        user_id: UUID,
         purpose: str,
         now: datetime,
     ) -> None:

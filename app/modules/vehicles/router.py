@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,7 +92,7 @@ async def get_vehicles(
     summary="Get a vehicle",
 )
 async def get_vehicle(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     service: VehicleService = Depends(get_vehicle_service),
 ):
@@ -105,7 +107,7 @@ async def get_vehicle(
     summary="Update a vehicle",
 )
 async def update_vehicle(
-    vehicle_id: int,
+    vehicle_id: UUID,
     data: VehicleUpdate,
     current_user: CurrentUser,
     service: VehicleService = Depends(get_vehicle_service),
@@ -125,7 +127,7 @@ async def update_vehicle(
     summary="Delete a vehicle",
 )
 async def delete_vehicle(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     service: VehicleService = Depends(get_vehicle_service),
 ):

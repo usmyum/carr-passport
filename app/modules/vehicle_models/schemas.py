@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,8 +21,8 @@ class VehicleModelUpdate(BaseModel):
 class VehicleModelResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    make_id: int
+    id: UUID
+    make_id: UUID
     name: str
     slug: str
     created_at: datetime

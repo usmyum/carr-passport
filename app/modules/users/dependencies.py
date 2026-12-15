@@ -32,7 +32,7 @@ async def get_current_user(
 
     payload = decode_token(credentials.credentials, expected_type="access")
 
-    user = await UserRepository(db).get_by_id(int(payload["sub"]))
+    user = await UserRepository(db).get_by_id(payload["sub"])
 
     if not user:
         raise UnauthorizedException("User not found")

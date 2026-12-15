@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from app.modules.service_records.models import ServiceRecord
@@ -12,12 +13,12 @@ if TYPE_CHECKING:
 class Receipt(Base, TimestampMixin):
     __tablename__ = "receipts"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    service_record_id: Mapped[int] = mapped_column(
+    service_record_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "service_records.id",
             ondelete="CASCADE",

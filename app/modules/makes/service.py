@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.makes.models import Make
 from app.modules.makes.repository import MakeRepository
 from app.modules.makes.schemas import MakeCreate, MakeUpdate
@@ -23,7 +25,7 @@ class MakeService:
 
         return await self.repository.create(make)
 
-    async def get(self, make_id: int) -> Make:
+    async def get(self, make_id: UUID) -> Make:
         """Fetch or raise. Routers call this so they never repeat a 404 check."""
 
         make = await self.repository.get_by_id(make_id)
@@ -38,7 +40,7 @@ class MakeService:
 
     async def update(
         self,
-        make_id: int,
+        make_id: UUID,
         data: MakeUpdate,
     ) -> Make:
 
@@ -56,7 +58,7 @@ class MakeService:
 
         return await self.repository.save(make)
 
-    async def delete(self, make_id: int) -> None:
+    async def delete(self, make_id: UUID) -> None:
 
         make = await self.get(make_id)
 
@@ -65,7 +67,7 @@ class MakeService:
     async def _ensure_name_is_free(
         self,
         name: str,
-        exclude_id: int | None = None,
+        exclude_id: UUID | None = None,
     ) -> None:
 
         existing = await self.repository.get_by_name(name)

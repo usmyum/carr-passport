@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -16,8 +18,8 @@ class ShareRepository(BaseRepository[VehicleShare]):
 
     async def list_for_vehicle(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
     ) -> list[VehicleShare]:
 
         return await self.list(
@@ -36,7 +38,7 @@ class HistoryRepository:
 
     async def records_with_receipt_counts(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
     ) -> list[tuple[ServiceRecord, int]]:
 
         receipt_counts = (

@@ -9,6 +9,7 @@ import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
+from uuid import UUID
 
 import bcrypt
 import jwt
@@ -59,7 +60,7 @@ def verify_password(
 
 
 def _create_token(
-    subject: str | int,
+    subject: str | UUID,
     token_type: TokenType,
     expires_delta: timedelta,
     extra_claims: dict[str, Any] | None = None,
@@ -85,7 +86,7 @@ def _create_token(
 
 
 def create_access_token(
-    subject: str | int,
+    subject: str | UUID,
     extra_claims: dict[str, Any] | None = None,
 ) -> str:
 
@@ -100,7 +101,7 @@ def create_access_token(
 
 
 def create_refresh_token(
-    subject: str | int,
+    subject: str | UUID,
     token_id: str,
     family_id: str,
 ) -> str:
@@ -158,5 +159,12 @@ def decode_token(
 
     if not payload.get("sub"):
         raise UnauthorizedException("Token is missing a subject")
+
+    # Subjects are user ids (UUIDs). Tokens issued before ids were UUIDs
+    # carry an integer and are simply no longer valid.
+    try:
+        payload["sub"] = UUID(payload["sub"])
+    except (TypeError, ValueError):
+        raise UnauthorizedException("Token is not valid") from None
 
     return payload

@@ -1,3 +1,5 @@
+from uuid import UUID, uuid4
+
 from httpx import AsyncClient
 
 
@@ -48,7 +50,7 @@ async def test_get_make(client: AsyncClient, make: dict):
 
 
 async def test_get_missing_make_returns_404(client: AsyncClient):
-    response = await client.get("/api/v1/makes/9999")
+    response = await client.get(f"/api/v1/makes/{uuid4()}")
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
@@ -97,3 +99,16 @@ async def test_blank_name_is_a_validation_error(client: AsyncClient):
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "validation_error"
+
+
+async def test_ids_are_uuids(client: AsyncClient):
+    """No sequential ids: nothing to count or guess in a URL."""
+
+    response = await client.post("/api/v1/makes", json={"name": "Toyota"})
+
+    assert UUID(response.json()["id"]).version == 7
+
+    # Anything that isn't a UUID is rejected before it reaches the DB.
+    response = await client.get("/api/v1/makes/42")
+
+    assert response.status_code == 422

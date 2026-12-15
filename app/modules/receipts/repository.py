@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.receipts.models import Receipt
 from app.shared.repository import BaseRepository
 
@@ -7,7 +9,7 @@ class ReceiptRepository(BaseRepository[Receipt]):
 
     async def get_for_service_record(
         self,
-        service_record_id: int,
+        service_record_id: UUID,
     ) -> list[Receipt]:
 
         return await self.list(

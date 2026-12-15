@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from app.modules.service_records.models import ServiceRecord
 from app.shared.pagination import PageParams
@@ -10,7 +11,7 @@ class ServiceRecordRepository(BaseRepository[ServiceRecord]):
 
     async def paginate_for_vehicle(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         params: PageParams,
         visible_until: date | None = None,
     ) -> tuple[list[ServiceRecord], int]:

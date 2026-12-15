@@ -1,10 +1,11 @@
 from datetime import date as date_type
 from enum import StrEnum
+from uuid import UUID
 
 from sqlalchemy import Date, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 
 class MileageSource(StrEnum):
@@ -21,12 +22,12 @@ class MileageLog(Base, TimestampMixin):
 
     __tablename__ = "mileage_logs"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -38,7 +39,7 @@ class MileageLog(Base, TimestampMixin):
     # Set when the reading came from a service record's odometer field.
     # Unique: a record has at most one reading, and deleting the record
     # deletes the reading with it.
-    service_record_id: Mapped[int | None] = mapped_column(
+    service_record_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "service_records.id",
             ondelete="CASCADE",
@@ -47,7 +48,7 @@ class MileageLog(Base, TimestampMixin):
         unique=True,
     )
 
-    created_by_id: Mapped[int | None] = mapped_column(
+    created_by_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="SET NULL",

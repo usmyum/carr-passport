@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from app.modules.vehicle_models.models import VehicleModel
@@ -12,9 +13,9 @@ if TYPE_CHECKING:
 class Make(Base, TimestampMixin):
     __tablename__ = "makes"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
     name: Mapped[str] = mapped_column(

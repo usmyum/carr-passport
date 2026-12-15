@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.receipts.models import Receipt
 from app.modules.receipts.repository import ReceiptRepository
 from app.modules.service_records.service import ServiceRecordService
@@ -19,11 +21,11 @@ class ReceiptService:
 
     async def upload(
         self,
-        service_record_id: int,
+        service_record_id: UUID,
         filename: str,
         content_type: str,
         content: bytes,
-        user_id: int,
+        user_id: UUID,
     ) -> Receipt:
 
         # Attaching a receipt changes the record, so it follows the record's
@@ -51,12 +53,12 @@ class ReceiptService:
 
     async def attach_stored_file(
         self,
-        service_record_id: int,
+        service_record_id: UUID,
         file_key: str,
         filename: str,
         content_type: str,
         size_bytes: int,
-        user_id: int,
+        user_id: UUID,
     ) -> Receipt:
         """Attach a file that's already in storage (a scanned receipt), on
         the same terms as an upload."""
@@ -78,8 +80,8 @@ class ReceiptService:
 
     async def list_for_service_record(
         self,
-        service_record_id: int,
-        user_id: int,
+        service_record_id: UUID,
+        user_id: UUID,
     ) -> list[Receipt]:
 
         await self.service_record_service.get(service_record_id, user_id)
@@ -90,8 +92,8 @@ class ReceiptService:
 
     async def get_download_url(
         self,
-        receipt_id: int,
-        user_id: int,
+        receipt_id: UUID,
+        user_id: UUID,
     ) -> str:
 
         receipt = await self._get_receipt(receipt_id)
@@ -103,7 +105,7 @@ class ReceiptService:
 
         return await self.storage.get_url(receipt.file_key)
 
-    async def delete(self, receipt_id: int, user_id: int) -> None:
+    async def delete(self, receipt_id: UUID, user_id: UUID) -> None:
 
         receipt = await self._get_receipt(receipt_id)
 
@@ -116,7 +118,7 @@ class ReceiptService:
 
         await self.repository.delete(receipt)
 
-    async def _get_receipt(self, receipt_id: int) -> Receipt:
+    async def _get_receipt(self, receipt_id: UUID) -> Receipt:
         """Load a receipt. Callers check access via its service record —
         a record you can't see gives the same 404 as a missing receipt."""
 

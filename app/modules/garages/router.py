@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,7 +57,7 @@ async def get_garages(
     summary="Get a garage",
 )
 async def get_garage(
-    garage_id: int,
+    garage_id: UUID,
     service: GarageService = Depends(get_garage_service),
 ):
     return await service.get(garage_id)
@@ -67,7 +69,7 @@ async def get_garage(
     summary="Update a garage",
 )
 async def update_garage(
-    garage_id: int,
+    garage_id: UUID,
     data: GarageUpdate,
     service: GarageService = Depends(get_garage_service),
 ):
@@ -80,7 +82,7 @@ async def update_garage(
     summary="Delete a garage",
 )
 async def delete_garage(
-    garage_id: int,
+    garage_id: UUID,
     service: GarageService = Depends(get_garage_service),
 ):
     await service.delete(garage_id)

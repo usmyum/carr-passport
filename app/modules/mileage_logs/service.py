@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from app.modules.mileage_logs.models import MileageLog, MileageSource
 from app.modules.mileage_logs.repository import MileageLogRepository
@@ -35,9 +36,9 @@ class MileageLogService:
 
     async def create(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: MileageLogCreate,
-        user_id: int,
+        user_id: UUID,
     ) -> MileageLog:
 
         await self.ownership_service.require_access(
@@ -63,9 +64,9 @@ class MileageLogService:
 
     async def paginate_for_vehicle(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         params: PageParams,
-        user_id: int,
+        user_id: UUID,
     ) -> tuple[list[MileageLog], int]:
 
         access = await self.ownership_service.require_access(
@@ -79,7 +80,7 @@ class MileageLogService:
             visible_until=access.visible_until,
         )
 
-    async def delete(self, log_id: int, user_id: int) -> None:
+    async def delete(self, log_id: UUID, user_id: UUID) -> None:
 
         log = await self.repository.get_by_id(log_id)
 
@@ -117,10 +118,10 @@ class MileageLogService:
 
     async def add_reading(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         recorded_on: date,
         odometer: int,
-        user_id: int,
+        user_id: UUID,
     ) -> MileageLog:
         """A manual reading whose access has already been checked — for
         setting `current_mileage` from the vehicle form."""
@@ -153,10 +154,10 @@ class MileageLogService:
 
     async def validate_reading(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         recorded_on: date,
         odometer: int,
-        service_record_id: int | None = None,
+        service_record_id: UUID | None = None,
     ) -> None:
         """Odometers only go up. Reject a reading that contradicts the
         history — it's either a typo or a wound-back clock, and a buyer
@@ -220,7 +221,7 @@ class MileageLogService:
 
         await self.refresh_current_mileage(record.vehicle_id)
 
-    async def refresh_current_mileage(self, vehicle_id: int) -> None:
+    async def refresh_current_mileage(self, vehicle_id: UUID) -> None:
         """Set the vehicle's mileage to its latest reading (or none)."""
 
         vehicle = await self.vehicle_repository.get_by_id(vehicle_id)

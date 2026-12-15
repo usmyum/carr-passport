@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.db.base import utc_now
 from app.modules.mileage_logs.models import MileageLog
 from app.modules.mileage_logs.service import MileageLogService
@@ -35,7 +37,7 @@ class VehicleService:
     async def create(
         self,
         data: VehicleCreate,
-        owner_id: int,
+        owner_id: UUID,
     ) -> tuple[Vehicle, VehicleAccess]:
 
         await self._ensure_model_exists(data.model_id)
@@ -66,8 +68,8 @@ class VehicleService:
 
     async def get(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
     ) -> tuple[Vehicle, VehicleAccess]:
 
         access = await self.ownership_service.require_access(
@@ -80,7 +82,7 @@ class VehicleService:
     async def paginate(
         self,
         params: PageParams,
-        user_id: int,
+        user_id: UUID,
         include_past: bool = False,
     ) -> tuple[list[tuple[Vehicle, VehicleAccess]], int]:
 
@@ -99,9 +101,9 @@ class VehicleService:
 
     async def update(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: VehicleUpdate,
-        user_id: int,
+        user_id: UUID,
     ) -> tuple[Vehicle, VehicleAccess]:
 
         access = await self.ownership_service.require_access(
@@ -144,7 +146,7 @@ class VehicleService:
 
         return await self.repository.save(vehicle), access
 
-    async def delete(self, vehicle_id: int, user_id: int) -> None:
+    async def delete(self, vehicle_id: UUID, user_id: UUID) -> None:
 
         await self.ownership_service.require_access(
             vehicle_id,
@@ -164,7 +166,7 @@ class VehicleService:
 
         await self.repository.delete(vehicle)
 
-    async def _get_vehicle(self, vehicle_id: int) -> Vehicle:
+    async def _get_vehicle(self, vehicle_id: UUID) -> Vehicle:
         """Load a vehicle whose access has already been checked."""
 
         vehicle = await self.repository.get_by_id(vehicle_id)
@@ -174,7 +176,7 @@ class VehicleService:
 
         return vehicle
 
-    async def _ensure_model_exists(self, model_id: int) -> None:
+    async def _ensure_model_exists(self, model_id: UUID) -> None:
 
         if not await self.model_repository.get_by_id(model_id):
             raise NotFoundException("Vehicle model not found")
@@ -182,7 +184,7 @@ class VehicleService:
     async def _ensure_vin_is_free(
         self,
         vin: str,
-        exclude_id: int | None = None,
+        exclude_id: UUID | None = None,
     ) -> None:
         """The unique index is the real guarantee — this just makes the
         common case a clear 409 instead of an integrity error."""

@@ -1,10 +1,11 @@
 from datetime import date as date_type
 from enum import StrEnum
+from uuid import UUID
 
 from sqlalchemy import Date, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, utc_now
+from app.db.base import Base, TimestampMixin, new_id, utc_now
 from app.shared.due import DueStatus, due_status
 
 
@@ -26,12 +27,12 @@ class VehicleDocument(Base, TimestampMixin):
 
     __tablename__ = "vehicle_documents"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -40,7 +41,7 @@ class VehicleDocument(Base, TimestampMixin):
         index=True,
     )
 
-    created_by_id: Mapped[int] = mapped_column(
+    created_by_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",

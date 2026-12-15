@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -39,8 +40,8 @@ class ReminderUpdate(BaseModel):
 class ReminderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
+    id: UUID
+    vehicle_id: UUID
     title: str
     notes: str | None
     due_on: date | None

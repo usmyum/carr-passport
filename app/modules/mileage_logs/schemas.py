@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,9 +18,9 @@ class MileageLogCreate(BaseModel):
 class MileageLogResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
-    service_record_id: int | None
+    id: UUID
+    vehicle_id: UUID
+    service_record_id: UUID | None
     recorded_on: date
     odometer: int
     source: Literal["manual", "service_record"]

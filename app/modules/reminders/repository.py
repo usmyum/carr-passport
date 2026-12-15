@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.reminders.models import Reminder
 from app.shared.repository import BaseRepository
 
@@ -7,8 +9,8 @@ class ReminderRepository(BaseRepository[Reminder]):
 
     async def list_for_vehicle(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
         include_completed: bool = False,
     ) -> list[Reminder]:
 

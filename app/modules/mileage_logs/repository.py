@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from sqlalchemy import and_, or_, select
 
@@ -12,7 +13,7 @@ class MileageLogRepository(BaseRepository[MileageLog]):
 
     async def paginate_for_vehicle(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         params: PageParams,
         visible_until: date | None = None,
     ) -> tuple[list[MileageLog], int]:
@@ -33,7 +34,7 @@ class MileageLogRepository(BaseRepository[MileageLog]):
 
         return items, total
 
-    async def list_for_vehicle(self, vehicle_id: int) -> list[MileageLog]:
+    async def list_for_vehicle(self, vehicle_id: UUID) -> list[MileageLog]:
         """Every reading, oldest first — for the public history."""
 
         return await self.list(
@@ -41,7 +42,7 @@ class MileageLogRepository(BaseRepository[MileageLog]):
             order_by=(MileageLog.recorded_on, MileageLog.odometer),
         )
 
-    async def get_latest(self, vehicle_id: int) -> MileageLog | None:
+    async def get_latest(self, vehicle_id: UUID) -> MileageLog | None:
 
         result = await self.db.execute(
             select(MileageLog)
@@ -54,7 +55,7 @@ class MileageLogRepository(BaseRepository[MileageLog]):
 
     async def get_for_service_record(
         self,
-        service_record_id: int,
+        service_record_id: UUID,
     ) -> MileageLog | None:
 
         return await self.find_one(
@@ -63,10 +64,10 @@ class MileageLogRepository(BaseRepository[MileageLog]):
 
     async def find_contradicting(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         recorded_on: date,
         odometer: int,
-        exclude_id: int | None = None,
+        exclude_id: UUID | None = None,
     ) -> MileageLog | None:
         """A reading that makes this one impossible: a higher one on an
         earlier day, or a lower one on a later day."""

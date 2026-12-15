@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -11,8 +12,8 @@ class DueItem(BaseModel):
     """A reminder that's due, or a document that's expiring."""
 
     type: Literal["reminder", "document"]
-    id: int
-    vehicle_id: int
+    id: UUID
+    vehicle_id: UUID
     vehicle_name: str
     title: str
     due_on: date | None
@@ -21,13 +22,13 @@ class DueItem(BaseModel):
 
 
 class LastService(BaseModel):
-    id: int
+    id: UUID
     service_date: date
     description: str
 
 
 class DashboardVehicle(BaseModel):
-    id: int
+    id: UUID
     name: str = Field(description='e.g. "2019 Toyota Corolla"')
     registration_number: str | None
     current_mileage: int | None

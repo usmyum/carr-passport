@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 
 from app.modules.service_records.dependencies import get_service_record_service
@@ -23,7 +25,7 @@ router = APIRouter(
     summary="Add a service record to a vehicle",
 )
 async def create_service_record(
-    vehicle_id: int,
+    vehicle_id: UUID,
     data: ServiceRecordCreate,
     current_user: CurrentUser,
     service: ServiceRecordService = Depends(get_service_record_service),
@@ -41,7 +43,7 @@ async def create_service_record(
     summary="List a vehicle's service records",
 )
 async def get_service_records(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     params: PageParams = Depends(get_page_params),
     service: ServiceRecordService = Depends(get_service_record_service),
@@ -69,7 +71,7 @@ async def get_service_records(
     summary="Get a service record",
 )
 async def get_service_record(
-    record_id: int,
+    record_id: UUID,
     current_user: CurrentUser,
     service: ServiceRecordService = Depends(get_service_record_service),
 ):
@@ -82,7 +84,7 @@ async def get_service_record(
     summary="Update a service record",
 )
 async def update_service_record(
-    record_id: int,
+    record_id: UUID,
     data: ServiceRecordUpdate,
     current_user: CurrentUser,
     service: ServiceRecordService = Depends(get_service_record_service),
@@ -100,7 +102,7 @@ async def update_service_record(
     summary="Delete a service record",
 )
 async def delete_service_record(
-    record_id: int,
+    record_id: UUID,
     current_user: CurrentUser,
     service: ServiceRecordService = Depends(get_service_record_service),
 ):

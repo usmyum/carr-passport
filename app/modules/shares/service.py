@@ -1,5 +1,6 @@
 import asyncio
 from datetime import timedelta
+from uuid import UUID
 
 from app.db.base import utc_now
 from app.modules.mileage_logs.repository import MileageLogRepository
@@ -40,9 +41,9 @@ class ShareService:
 
     async def create(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: ShareCreate,
-        user_id: int,
+        user_id: UUID,
     ) -> VehicleShare:
 
         await self.ownership_service.require_access(
@@ -62,8 +63,8 @@ class ShareService:
 
     async def list_for_vehicle(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
     ) -> list[VehicleShare]:
 
         await self.ownership_service.require_access(
@@ -74,7 +75,7 @@ class ShareService:
 
         return await self.repository.list_for_vehicle(vehicle_id, user_id)
 
-    async def revoke(self, share_id: int, user_id: int) -> None:
+    async def revoke(self, share_id: UUID, user_id: UUID) -> None:
 
         share = await self.repository.get_by_id(share_id)
 

@@ -1,9 +1,10 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, utc_now
+from app.db.base import Base, TimestampMixin, new_id, utc_now
 
 
 class Subscription(Base, TimestampMixin):
@@ -16,12 +17,12 @@ class Subscription(Base, TimestampMixin):
 
     __tablename__ = "subscriptions"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",

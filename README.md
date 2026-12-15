@@ -220,6 +220,9 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   an optional repeat (`repeat_months` / `repeat_km`). Completing a repeating
   one schedules the next from the day and mileage it was done. Private to the
   current owner.
+- **IDs are UUIDv7** everywhere (`"id": "01a020c2-f4be-7952-…"`): nothing to
+  count or guess in a URL, and still time-ordered so indexes stay fast. A
+  non-UUID id in a path is a 422.
 - **Countries, currencies, units:** codes only — ISO 3166 countries (`GB`),
   ISO 4217 currencies (`USD`), BCP 47 locales (`en-GB`), IANA time zones.
   A cost always carries its currency (defaulting to the user's preferred

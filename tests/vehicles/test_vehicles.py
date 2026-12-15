@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from httpx import AsyncClient
 
 
@@ -52,7 +54,7 @@ async def test_create_vehicle_with_unknown_model_returns_404(
     response = await client.post(
         "/api/v1/vehicles",
         json={
-            "model_id": 9999,
+            "model_id": str(uuid4()),
             "year": 2019,
             "vin": "JTDBR32E720012345",
         },

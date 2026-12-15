@@ -1,11 +1,12 @@
 from datetime import date as date_type
 from decimal import Decimal
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from app.modules.garages.models import Garage
@@ -24,12 +25,12 @@ class ServiceRecord(Base, TimestampMixin):
         ),
     )
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -38,7 +39,7 @@ class ServiceRecord(Base, TimestampMixin):
         index=True,
     )
 
-    garage_id: Mapped[int | None] = mapped_column(
+    garage_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "garages.id",
             ondelete="SET NULL",
@@ -50,7 +51,7 @@ class ServiceRecord(Base, TimestampMixin):
     # Who added the record. Only they can change it later, so a new owner
     # can't rewrite the previous owner's history. Nullable for records
     # whose author is gone (or, later, records added by a garage).
-    created_by_id: Mapped[int | None] = mapped_column(
+    created_by_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="SET NULL",
