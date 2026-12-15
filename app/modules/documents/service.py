@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.documents.models import VehicleDocument
 from app.modules.documents.repository import DocumentRepository
 from app.modules.documents.schemas import DocumentCreate, DocumentUpdate
@@ -25,12 +27,12 @@ class DocumentService:
 
     async def upload(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: DocumentCreate,
         filename: str,
         content_type: str,
         content: bytes,
-        user_id: int,
+        user_id: UUID,
     ) -> VehicleDocument:
 
         await self.ownership_service.require_access(
@@ -61,15 +63,15 @@ class DocumentService:
 
     async def list_for_vehicle(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
     ) -> list[VehicleDocument]:
 
         await self.ownership_service.require_access(vehicle_id, user_id)
 
         return await self.repository.list_for_vehicle(vehicle_id, user_id)
 
-    async def get(self, document_id: int, user_id: int) -> VehicleDocument:
+    async def get(self, document_id: UUID, user_id: UUID) -> VehicleDocument:
 
         document = await self.repository.get_by_id(document_id)
 
@@ -79,7 +81,7 @@ class DocumentService:
 
         return document
 
-    async def get_download_url(self, document_id: int, user_id: int) -> str:
+    async def get_download_url(self, document_id: UUID, user_id: UUID) -> str:
 
         document = await self.get(document_id, user_id)
 
@@ -87,9 +89,9 @@ class DocumentService:
 
     async def update(
         self,
-        document_id: int,
+        document_id: UUID,
         data: DocumentUpdate,
-        user_id: int,
+        user_id: UUID,
     ) -> VehicleDocument:
 
         document = await self.get(document_id, user_id)
@@ -115,7 +117,7 @@ class DocumentService:
 
         return await self.repository.save(document)
 
-    async def delete(self, document_id: int, user_id: int) -> None:
+    async def delete(self, document_id: UUID, user_id: UUID) -> None:
 
         document = await self.get(document_id, user_id)
 

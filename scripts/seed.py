@@ -72,7 +72,7 @@ async def get_or_create_make(client: httpx.AsyncClient, name: str) -> dict:
 
 async def get_or_create_model(
         client: httpx.AsyncClient,
-        make_id: int,
+        make_id: str,
         name: str,
 ) -> dict:
     existing = await client.get("/models", params={"make_id": make_id})
@@ -138,7 +138,7 @@ async def get_or_create_user(
 async def create_vehicle(
         client: httpx.AsyncClient,
         headers: dict,
-        model_id: int,
+        model_id: str,
 ) -> dict:
     response = await client.post(
         "/vehicles",
@@ -160,8 +160,8 @@ async def create_vehicle(
 async def create_service_record(
         client: httpx.AsyncClient,
         headers: dict,
-        vehicle_id: int,
-        garage_id: int | None,
+        vehicle_id: str,
+        garage_id: str | None,
         service_date: date,
         odometer_reading: int,
 ) -> dict:
@@ -188,7 +188,7 @@ async def create_service_record(
 async def upload_receipt(
         client: httpx.AsyncClient,
         headers: dict,
-        record_id: int,
+        record_id: str,
         description: str,
         cost: str,
 ) -> dict:

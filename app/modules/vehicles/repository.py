@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
@@ -27,7 +28,7 @@ class VehicleRepository(BaseRepository[Vehicle]):
 
     async def get_with_model(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
     ) -> Vehicle | None:
         """Vehicle plus its model and make in one round trip.
 
@@ -48,7 +49,7 @@ class VehicleRepository(BaseRepository[Vehicle]):
 
     async def paginate_for_user(
         self,
-        user_id: int,
+        user_id: UUID,
         params: PageParams,
         include_past: bool = False,
     ) -> tuple[list[tuple[Vehicle, datetime | None]], int]:

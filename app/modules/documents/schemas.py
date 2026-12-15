@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,8 +26,8 @@ class DocumentUpdate(BaseModel):
 class DocumentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
+    id: UUID
+    vehicle_id: UUID
     kind: DocumentKind
     title: str | None
     issued_on: date | None

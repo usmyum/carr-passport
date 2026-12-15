@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from uuid import UUID
 
 from app.db.base import utc_now
 from app.modules.ownerships.models import (
@@ -67,8 +68,8 @@ class OwnershipService:
 
     async def require_access(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
         write: bool = False,
     ) -> VehicleAccess:
 
@@ -93,22 +94,22 @@ class OwnershipService:
 
         return access
 
-    async def has_changed_hands(self, vehicle_id: int) -> bool:
+    async def has_changed_hands(self, vehicle_id: UUID) -> bool:
         return await self.repository.count_for_vehicle(vehicle_id) > 1
 
-    async def is_current_owner(self, vehicle_id: int, user_id: int) -> bool:
+    async def is_current_owner(self, vehicle_id: UUID, user_id: UUID) -> bool:
         current = await self.repository.get_current(vehicle_id)
 
         return current is not None and current.user_id == user_id
 
-    async def count_owners(self, vehicle_id: int) -> int:
+    async def count_owners(self, vehicle_id: UUID) -> int:
         return await self.repository.count_owners(vehicle_id)
 
     # ---- transfers ---------------------------------------------------------
 
     async def start_transfer(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: OwnershipTransferCreate,
         user: User,
     ) -> OwnershipTransfer:
@@ -154,7 +155,7 @@ class OwnershipService:
 
     async def accept(
         self,
-        transfer_id: int,
+        transfer_id: UUID,
         user: User,
     ) -> OwnershipTransfer:
 
@@ -193,7 +194,7 @@ class OwnershipService:
 
     async def decline(
         self,
-        transfer_id: int,
+        transfer_id: UUID,
         user: User,
     ) -> OwnershipTransfer:
 
@@ -206,7 +207,7 @@ class OwnershipService:
 
     async def cancel(
         self,
-        transfer_id: int,
+        transfer_id: UUID,
         user: User,
     ) -> OwnershipTransfer:
 
@@ -224,7 +225,7 @@ class OwnershipService:
 
     async def _get_incoming(
         self,
-        transfer_id: int,
+        transfer_id: UUID,
         user: User,
     ) -> OwnershipTransfer:
 

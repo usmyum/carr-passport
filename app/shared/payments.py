@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
+from uuid import UUID
 
 import stripe
 
@@ -50,7 +51,7 @@ class WebhookEvent:
 class PaymentProvider(ABC):
 
     @abstractmethod
-    async def create_customer(self, email: str, user_id: int) -> str:
+    async def create_customer(self, email: str, user_id: UUID) -> str:
         """Returns the customer id."""
 
     @abstractmethod
@@ -58,7 +59,7 @@ class PaymentProvider(ABC):
         self,
         customer_id: str,
         price_id: str,
-        user_id: int,
+        user_id: UUID,
         success_url: str,
         cancel_url: str,
     ) -> str: ...
@@ -82,7 +83,7 @@ class StripePaymentProvider(PaymentProvider):
         self.webhook_secret = webhook_secret
         self.automatic_tax = automatic_tax
 
-    async def create_customer(self, email: str, user_id: int) -> str:
+    async def create_customer(self, email: str, user_id: UUID) -> str:
 
         customer = await self._call(
             self.client.v1.customers.create_async(
@@ -96,7 +97,7 @@ class StripePaymentProvider(PaymentProvider):
         self,
         customer_id: str,
         price_id: str,
-        user_id: int,
+        user_id: UUID,
         success_url: str,
         cancel_url: str,
     ) -> str:

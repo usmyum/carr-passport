@@ -1,5 +1,6 @@
 import calendar
 from datetime import date
+from uuid import UUID
 
 from app.db.base import utc_now
 from app.modules.ownerships.service import OwnershipService
@@ -62,9 +63,9 @@ class ReminderService:
 
     async def create(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: ReminderCreate,
-        user_id: int,
+        user_id: UUID,
     ) -> ReminderWithStatus:
 
         await self._require_owner(vehicle_id, user_id)
@@ -81,8 +82,8 @@ class ReminderService:
 
     async def list_for_vehicle(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
         include_completed: bool = False,
     ) -> list[ReminderWithStatus]:
 
@@ -98,14 +99,14 @@ class ReminderService:
 
         return [(r, reminder_status(r, mileage)) for r in reminders]
 
-    async def get(self, reminder_id: int, user_id: int) -> ReminderWithStatus:
+    async def get(self, reminder_id: UUID, user_id: UUID) -> ReminderWithStatus:
         return await self._with_status(await self._get(reminder_id, user_id))
 
     async def update(
         self,
-        reminder_id: int,
+        reminder_id: UUID,
         data: ReminderUpdate,
-        user_id: int,
+        user_id: UUID,
     ) -> ReminderWithStatus:
 
         reminder = await self._get(reminder_id, user_id)
@@ -128,8 +129,8 @@ class ReminderService:
 
     async def complete(
         self,
-        reminder_id: int,
-        user_id: int,
+        reminder_id: UUID,
+        user_id: UUID,
     ) -> tuple[ReminderWithStatus, ReminderWithStatus | None]:
         """Mark done; a repeating reminder schedules its next occurrence,
         counted from today and today's mileage (not the old due date —
@@ -181,13 +182,13 @@ class ReminderService:
 
         return completed, (next_reminder, reminder_status(next_reminder, mileage))
 
-    async def delete(self, reminder_id: int, user_id: int) -> None:
+    async def delete(self, reminder_id: UUID, user_id: UUID) -> None:
 
         reminder = await self._get(reminder_id, user_id)
 
         await self.repository.delete(reminder)
 
-    async def _get(self, reminder_id: int, user_id: int) -> Reminder:
+    async def _get(self, reminder_id: UUID, user_id: UUID) -> Reminder:
 
         reminder = await self.repository.get_by_id(reminder_id)
 
@@ -198,14 +199,14 @@ class ReminderService:
 
         return reminder
 
-    async def _require_owner(self, vehicle_id: int, user_id: int) -> None:
+    async def _require_owner(self, vehicle_id: UUID, user_id: UUID) -> None:
         await self.ownership_service.require_access(
             vehicle_id,
             user_id,
             write=True,
         )
 
-    async def _current_mileage(self, vehicle_id: int) -> int | None:
+    async def _current_mileage(self, vehicle_id: UUID) -> int | None:
         vehicle = await self.vehicle_repository.get_by_id(vehicle_id)
 
         return vehicle.current_mileage if vehicle else None

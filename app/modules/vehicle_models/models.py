@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import (
     ForeignKey,
@@ -7,7 +8,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from app.modules.makes.models import Make
@@ -30,12 +31,12 @@ class VehicleModel(Base, TimestampMixin):
         ),
     )
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    make_id: Mapped[int] = mapped_column(
+    make_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "makes.id",
             ondelete="CASCADE",

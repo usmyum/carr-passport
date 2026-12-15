@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import func, select
 
@@ -13,7 +14,7 @@ from app.shared.repository import BaseRepository
 class VehicleOwnershipRepository(BaseRepository[VehicleOwnership]):
     model = VehicleOwnership
 
-    async def get_current(self, vehicle_id: int) -> VehicleOwnership | None:
+    async def get_current(self, vehicle_id: UUID) -> VehicleOwnership | None:
         return await self.find_one(
             VehicleOwnership.vehicle_id == vehicle_id,
             VehicleOwnership.ended_at.is_(None),
@@ -21,8 +22,8 @@ class VehicleOwnershipRepository(BaseRepository[VehicleOwnership]):
 
     async def get_latest_for_user(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
     ) -> VehicleOwnership | None:
         """The user's most recent period with this vehicle.
 
@@ -43,10 +44,10 @@ class VehicleOwnershipRepository(BaseRepository[VehicleOwnership]):
 
         return result.scalar_one_or_none()
 
-    async def count_for_vehicle(self, vehicle_id: int) -> int:
+    async def count_for_vehicle(self, vehicle_id: UUID) -> int:
         return await self.count(VehicleOwnership.vehicle_id == vehicle_id)
 
-    async def count_owners(self, vehicle_id: int) -> int:
+    async def count_owners(self, vehicle_id: UUID) -> int:
         """Distinct people — someone who sold and bought back counts once."""
 
         result = await self.db.execute(
@@ -62,7 +63,7 @@ class OwnershipTransferRepository(BaseRepository[OwnershipTransfer]):
 
     async def get_pending_for_vehicle(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         now: datetime,
     ) -> OwnershipTransfer | None:
 
@@ -85,7 +86,7 @@ class OwnershipTransferRepository(BaseRepository[OwnershipTransfer]):
             order_by=OwnershipTransfer.created_at.desc(),
         )
 
-    async def list_outgoing(self, user_id: int) -> list[OwnershipTransfer]:
+    async def list_outgoing(self, user_id: UUID) -> list[OwnershipTransfer]:
         return await self.list(
             OwnershipTransfer.from_user_id == user_id,
             order_by=OwnershipTransfer.created_at.desc(),

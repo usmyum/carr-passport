@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.garages.models import Garage
 from app.modules.garages.repository import GarageRepository
 from app.modules.garages.schemas import GarageCreate, GarageUpdate
@@ -28,7 +30,7 @@ class GarageService:
 
         return await self.repository.create(garage)
 
-    async def get(self, garage_id: int) -> Garage:
+    async def get(self, garage_id: UUID) -> Garage:
 
         garage = await self.repository.get_by_id(garage_id)
 
@@ -42,7 +44,7 @@ class GarageService:
 
     async def update(
         self,
-        garage_id: int,
+        garage_id: UUID,
         data: GarageUpdate,
     ) -> Garage:
 
@@ -65,7 +67,7 @@ class GarageService:
 
         return await self.repository.save(garage)
 
-    async def delete(self, garage_id: int) -> None:
+    async def delete(self, garage_id: UUID) -> None:
 
         garage = await self.get(garage_id)
 
@@ -74,7 +76,7 @@ class GarageService:
     async def _ensure_name_is_free(
         self,
         name: str,
-        exclude_id: int | None = None,
+        exclude_id: UUID | None = None,
     ) -> None:
 
         existing = await self.repository.get_by_name(name)

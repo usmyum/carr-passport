@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.makes.repository import MakeRepository
 from app.modules.vehicle_models.models import VehicleModel
 from app.modules.vehicle_models.repository import VehicleModelRepository
@@ -21,7 +23,7 @@ class VehicleModelService:
 
     async def create(
         self,
-        make_id: int,
+        make_id: UUID,
         data: VehicleModelCreate,
     ) -> VehicleModel:
 
@@ -40,7 +42,7 @@ class VehicleModelService:
 
         return await self.repository.create(model)
 
-    async def get(self, model_id: int) -> VehicleModel:
+    async def get(self, model_id: UUID) -> VehicleModel:
 
         model = await self.repository.get_by_id(model_id)
 
@@ -51,14 +53,14 @@ class VehicleModelService:
 
     async def get_all(
         self,
-        make_id: int | None = None,
+        make_id: UUID | None = None,
     ) -> list[VehicleModel]:
 
         return await self.repository.get_all(make_id)
 
     async def update(
         self,
-        model_id: int,
+        model_id: UUID,
         data: VehicleModelUpdate,
     ) -> VehicleModel:
 
@@ -77,7 +79,7 @@ class VehicleModelService:
 
         return await self.repository.save(model)
 
-    async def delete(self, model_id: int) -> None:
+    async def delete(self, model_id: UUID) -> None:
 
         model = await self.get(model_id)
 
@@ -85,9 +87,9 @@ class VehicleModelService:
 
     async def _ensure_name_is_free(
         self,
-        make_id: int,
+        make_id: UUID,
         name: str,
-        exclude_id: int | None = None,
+        exclude_id: UUID | None = None,
     ) -> None:
 
         existing = await self.repository.get_by_name(make_id, name)

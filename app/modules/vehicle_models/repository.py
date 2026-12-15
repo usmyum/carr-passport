@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.vehicle_models.models import VehicleModel
 from app.shared.repository import BaseRepository
 
@@ -7,7 +9,7 @@ class VehicleModelRepository(BaseRepository[VehicleModel]):
 
     async def get_by_name(
         self,
-        make_id: int,
+        make_id: UUID,
         name: str,
     ) -> VehicleModel | None:
 
@@ -18,7 +20,7 @@ class VehicleModelRepository(BaseRepository[VehicleModel]):
 
     async def get_all(
         self,
-        make_id: int | None = None,
+        make_id: UUID | None = None,
     ) -> list[VehicleModel]:
 
         filters = (

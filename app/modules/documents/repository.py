@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.documents.models import VehicleDocument
 from app.shared.repository import BaseRepository
 
@@ -7,8 +9,8 @@ class DocumentRepository(BaseRepository[VehicleDocument]):
 
     async def list_for_vehicle(
         self,
-        vehicle_id: int,
-        user_id: int,
+        vehicle_id: UUID,
+        user_id: UUID,
     ) -> list[VehicleDocument]:
 
         # Soonest expiry first; documents that never expire go last.

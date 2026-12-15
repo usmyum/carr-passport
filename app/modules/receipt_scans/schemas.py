@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -15,7 +16,7 @@ class ServiceRecordDraft(BaseModel):
     description: str | None = None
     cost: Decimal | None = None
     currency: str | None = None
-    garage_id: int | None = Field(
+    garage_id: UUID | None = Field(
         default=None,
         description="Set when the garage on the receipt matches one in the directory",
     )
@@ -27,8 +28,8 @@ class ScannedLineItem(BaseModel):
 
 
 class ReceiptScanResponse(BaseModel):
-    id: int
-    vehicle_id: int
+    id: UUID
+    vehicle_id: UUID
     original_filename: str
 
     draft: ServiceRecordDraft
@@ -40,7 +41,7 @@ class ReceiptScanResponse(BaseModel):
 
     warnings: list[str] = Field(description="Things to double-check before saving")
 
-    service_record_id: int | None = Field(description="Set once saved as a record")
+    service_record_id: UUID | None = Field(description="Set once saved as a record")
     used_at: datetime | None
     created_at: datetime
 

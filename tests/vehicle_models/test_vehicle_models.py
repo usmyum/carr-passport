@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from httpx import AsyncClient
 
 
@@ -23,7 +25,7 @@ async def test_create_model_under_missing_make_returns_404(
         client: AsyncClient,
 ):
     response = await client.post(
-        "/api/v1/models/make/9999",
+        f"/api/v1/models/make/{uuid4()}",
         json={"name": "Corolla"},
     )
 

@@ -3,6 +3,7 @@ uvicorn[standard]
 
 sqlalchemy[asyncio]
 psycopg[binary]
+uuid6  # uuid7() for primary keys; stdlib only has it from Python 3.14
 
 alembic
 

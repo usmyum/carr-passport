@@ -1,9 +1,10 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 
 class VehicleShare(Base, TimestampMixin):
@@ -19,12 +20,12 @@ class VehicleShare(Base, TimestampMixin):
 
     __tablename__ = "vehicle_shares"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -33,7 +34,7 @@ class VehicleShare(Base, TimestampMixin):
         index=True,
     )
 
-    created_by_id: Mapped[int] = mapped_column(
+    created_by_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",

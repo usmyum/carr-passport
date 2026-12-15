@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, new_id
 
 
 class ReceiptScan(Base, TimestampMixin):
@@ -22,12 +23,12 @@ class ReceiptScan(Base, TimestampMixin):
         Index("ix_receipt_scans_user_created", "user_id", "created_at"),
     )
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",
@@ -35,7 +36,7 @@ class ReceiptScan(Base, TimestampMixin):
         nullable=False,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -89,7 +90,7 @@ class ReceiptScan(Base, TimestampMixin):
     )
 
     # Set once the owner saves the draft as a service record.
-    service_record_id: Mapped[int | None] = mapped_column(
+    service_record_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "service_records.id",
             ondelete="SET NULL",

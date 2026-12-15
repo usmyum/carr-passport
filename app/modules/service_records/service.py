@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 
 from app.modules.garages.repository import GarageRepository
 from app.modules.mileage_logs.service import MileageLogService
@@ -36,9 +37,9 @@ class ServiceRecordService:
 
     async def create(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         data: ServiceRecordCreate,
-        user_id: int,
+        user_id: UUID,
     ) -> ServiceRecord:
 
         await self.ownership_service.require_access(
@@ -78,7 +79,7 @@ class ServiceRecordService:
 
         return record
 
-    async def get(self, record_id: int, user_id: int) -> ServiceRecord:
+    async def get(self, record_id: UUID, user_id: UUID) -> ServiceRecord:
         """A record the user may read: the current owner sees all of them,
         a past owner only those dated up to the day they sold."""
 
@@ -101,8 +102,8 @@ class ServiceRecordService:
 
     async def get_editable(
         self,
-        record_id: int,
-        user_id: int,
+        record_id: UUID,
+        user_id: UUID,
     ) -> ServiceRecord:
         """A record the user may change: they're the current owner *and*
         they added it. Also used by `receipts` before touching attachments."""
@@ -124,9 +125,9 @@ class ServiceRecordService:
 
     async def paginate_for_vehicle(
         self,
-        vehicle_id: int,
+        vehicle_id: UUID,
         params: PageParams,
-        user_id: int,
+        user_id: UUID,
     ) -> tuple[list[ServiceRecord], int]:
 
         access = await self.ownership_service.require_access(
@@ -142,9 +143,9 @@ class ServiceRecordService:
 
     async def update(
         self,
-        record_id: int,
+        record_id: UUID,
         data: ServiceRecordUpdate,
-        user_id: int,
+        user_id: UUID,
     ) -> ServiceRecord:
 
         record = await self.get_editable(record_id, user_id)
@@ -184,7 +185,7 @@ class ServiceRecordService:
 
         return record
 
-    async def delete(self, record_id: int, user_id: int) -> None:
+    async def delete(self, record_id: UUID, user_id: UUID) -> None:
 
         record = await self.get_editable(record_id, user_id)
 
@@ -197,7 +198,7 @@ class ServiceRecordService:
         self,
         cost: Decimal | None,
         currency: str | None,
-        user_id: int,
+        user_id: UUID,
     ) -> str | None:
         """No cost, no currency. A cost without one is in the user's
         preferred currency — and if they haven't set one, we ask rather
@@ -218,7 +219,7 @@ class ServiceRecordService:
 
         return user.currency
 
-    async def _ensure_garage_exists(self, garage_id: int) -> None:
+    async def _ensure_garage_exists(self, garage_id: UUID) -> None:
 
         if not await self.garage_repository.get_by_id(garage_id):
             raise NotFoundException("Garage not found")

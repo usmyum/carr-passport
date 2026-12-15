@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -7,7 +8,7 @@ from app.shared.i18n import CurrencyCode
 
 
 class ServiceRecordCreate(BaseModel):
-    garage_id: int | None = None
+    garage_id: UUID | None = None
 
     service_date: date
 
@@ -26,7 +27,7 @@ class ServiceRecordCreate(BaseModel):
 
 
 class ServiceRecordUpdate(BaseModel):
-    garage_id: int | None = None
+    garage_id: UUID | None = None
 
     service_date: date | None = None
 
@@ -47,9 +48,9 @@ class ServiceRecordUpdate(BaseModel):
 class ServiceRecordResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
-    garage_id: int | None
+    id: UUID
+    vehicle_id: UUID
+    garage_id: UUID | None
     service_date: date
     odometer_reading: int | None
     service_type: str | None

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 
 from app.modules.ownerships.dependencies import get_ownership_service
@@ -21,7 +23,7 @@ router = APIRouter(
     summary="Offer your vehicle (and its history) to a buyer",
 )
 async def start_transfer(
-    vehicle_id: int,
+    vehicle_id: UUID,
     data: OwnershipTransferCreate,
     current_user: CurrentUser,
     service: OwnershipService = Depends(get_ownership_service),
@@ -59,7 +61,7 @@ async def get_outgoing_transfers(
     summary="Accept a transfer and become the vehicle's owner",
 )
 async def accept_transfer(
-    transfer_id: int,
+    transfer_id: UUID,
     current_user: CurrentUser,
     service: OwnershipService = Depends(get_ownership_service),
 ):
@@ -72,7 +74,7 @@ async def accept_transfer(
     summary="Decline a transfer offered to you",
 )
 async def decline_transfer(
-    transfer_id: int,
+    transfer_id: UUID,
     current_user: CurrentUser,
     service: OwnershipService = Depends(get_ownership_service),
 ):
@@ -85,7 +87,7 @@ async def decline_transfer(
     summary="Cancel a transfer you started",
 )
 async def cancel_transfer(
-    transfer_id: int,
+    transfer_id: UUID,
     current_user: CurrentUser,
     service: OwnershipService = Depends(get_ownership_service),
 ):

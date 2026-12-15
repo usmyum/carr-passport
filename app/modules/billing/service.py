@@ -1,4 +1,5 @@
 import logging
+from uuid import UUID
 
 from app.core.config import settings
 from app.modules.billing.emails import (
@@ -164,14 +165,14 @@ class BillingService:
         subscription = await self.repository.get_by_customer(state.customer_id)
 
         if not subscription:
-            if not user_id_hint or not await self.user_repository.get_by_id(
-                int(user_id_hint)
-            ):
+            user_id = _parse_user_id(user_id_hint)
+
+            if not user_id or not await self.user_repository.get_by_id(user_id):
                 logger.warning("Stripe customer %s matches no user", state.customer_id)
                 return
 
             subscription = Subscription(
-                user_id=int(user_id_hint),
+                user_id=user_id,
                 stripe_customer_id=state.customer_id,
             )
             subscription = await self.repository.create(subscription)
@@ -227,3 +228,12 @@ class BillingService:
             await self.email_sender.send(email)
         except Exception:
             logger.exception("Couldn't send billing email to %s", email.to)
+
+
+def _parse_user_id(value: str | None) -> UUID | None:
+    """Stripe hands back the `client_reference_id` we sent: a user id."""
+
+    try:
+        return UUID(value) if value else None
+    except ValueError:
+        return None

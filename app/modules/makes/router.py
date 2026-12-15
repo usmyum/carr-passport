@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,7 +57,7 @@ async def get_makes(
     summary="Get a make",
 )
 async def get_make(
-    make_id: int,
+    make_id: UUID,
     service: MakeService = Depends(get_make_service),
 ):
     return await service.get(make_id)
@@ -67,7 +69,7 @@ async def get_make(
     summary="Update a make",
 )
 async def update_make(
-    make_id: int,
+    make_id: UUID,
     data: MakeUpdate,
     service: MakeService = Depends(get_make_service),
 ):
@@ -80,7 +82,7 @@ async def update_make(
     summary="Delete a make",
 )
 async def delete_make(
-    make_id: int,
+    make_id: UUID,
     service: MakeService = Depends(get_make_service),
 ):
     await service.delete(make_id)

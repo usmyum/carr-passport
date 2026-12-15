@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, File, UploadFile, status
 
 from app.modules.receipts.dependencies import get_receipt_service
@@ -21,7 +23,7 @@ router = APIRouter(
     summary="Attach a receipt to a service record",
 )
 async def upload_receipt(
-    service_record_id: int,
+    service_record_id: UUID,
     current_user: CurrentUser,
     file: UploadFile = File(...),
     service: ReceiptService = Depends(get_receipt_service),
@@ -43,7 +45,7 @@ async def upload_receipt(
     summary="List a service record's receipts",
 )
 async def get_receipts(
-    service_record_id: int,
+    service_record_id: UUID,
     current_user: CurrentUser,
     service: ReceiptService = Depends(get_receipt_service),
 ):
@@ -59,7 +61,7 @@ async def get_receipts(
     summary="Get a temporary download link for a receipt",
 )
 async def get_receipt_download_url(
-    receipt_id: int,
+    receipt_id: UUID,
     current_user: CurrentUser,
     service: ReceiptService = Depends(get_receipt_service),
 ):
@@ -77,7 +79,7 @@ async def get_receipt_download_url(
     summary="Delete a receipt",
 )
 async def delete_receipt(
-    receipt_id: int,
+    receipt_id: UUID,
     current_user: CurrentUser,
     service: ReceiptService = Depends(get_receipt_service),
 ):

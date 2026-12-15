@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr
 
@@ -10,8 +11,8 @@ class OwnershipTransferCreate(BaseModel):
 class OwnershipTransferResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
+    id: UUID
+    vehicle_id: UUID
     to_email: str
     status: str
     expires_at: datetime

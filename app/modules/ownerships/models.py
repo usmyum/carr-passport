@@ -1,10 +1,11 @@
 from datetime import datetime
 from enum import StrEnum
+from uuid import UUID
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, utc_now
+from app.db.base import Base, TimestampMixin, new_id, utc_now
 
 
 class VehicleOwnership(Base):
@@ -28,12 +29,12 @@ class VehicleOwnership(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -42,7 +43,7 @@ class VehicleOwnership(Base):
         index=True,
     )
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",
@@ -79,12 +80,12 @@ class OwnershipTransfer(Base, TimestampMixin):
 
     __tablename__ = "ownership_transfers"
 
-    id: Mapped[int] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         primary_key=True,
-        autoincrement=True,
+        default=new_id,
     )
 
-    vehicle_id: Mapped[int] = mapped_column(
+    vehicle_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "vehicles.id",
             ondelete="CASCADE",
@@ -93,7 +94,7 @@ class OwnershipTransfer(Base, TimestampMixin):
         index=True,
     )
 
-    from_user_id: Mapped[int] = mapped_column(
+    from_user_id: Mapped[UUID] = mapped_column(
         ForeignKey(
             "users.id",
             ondelete="CASCADE",

@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,8 +21,8 @@ class ShareCreate(BaseModel):
 class ShareResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
+    id: UUID
+    vehicle_id: UUID
     token: str
 
     url: str = Field(description="The page to send to a buyer")

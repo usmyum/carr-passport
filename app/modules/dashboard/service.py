@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from app.db.base import utc_now
 from app.modules.dashboard.repository import DashboardRepository
@@ -25,7 +26,7 @@ def latest_documents(documents: list[VehicleDocument]) -> list[VehicleDocument]:
     last year's insurance doesn't show as expired forever. ("other" is a
     catch-all, so each of those counts on its own.)"""
 
-    latest: dict[tuple[int, str], VehicleDocument] = {}
+    latest: dict[tuple[UUID, str], VehicleDocument] = {}
     others = []
 
     for document in documents:
@@ -56,7 +57,7 @@ class DashboardService:
     def __init__(self, repository: DashboardRepository):
         self.repository = repository
 
-    async def get(self, user_id: int) -> DashboardResponse:
+    async def get(self, user_id: UUID) -> DashboardResponse:
 
         vehicles = await self.repository.current_vehicles(user_id)
         ids = [vehicle.id for vehicle in vehicles]

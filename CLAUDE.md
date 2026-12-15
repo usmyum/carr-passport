@@ -72,6 +72,9 @@ Validation errors add `"details": [{"field": "year", "message": "..."}]`.
   intentional, since mixing conventions across languages causes more confusion than it
   saves.)
 - SQLAlchemy models: singular PascalCase (`ServiceRecord`, not `ServiceRecords`).
+- Primary keys are UUIDv7: `id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)`
+  (`new_id` from `app/db/base.py`). Foreign keys are `Mapped[UUID]`, and so are ids in
+  schemas, path params and service signatures. Never integer ids.
 - Pydantic schemas: `<Entity>Create`, `<Entity>Update`, `<Entity>Response`.
 - **Module folder names are plural and snake_case**: `makes/`, `vehicle_models/`,
   `vehicles/`, `service_records/`. The folder holding `VehicleModel` is `vehicle_models/`,

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,7 +42,7 @@ def get_reminder_service(
     summary="Set a reminder by date, mileage, or both",
 )
 async def create_reminder(
-    vehicle_id: int,
+    vehicle_id: UUID,
     data: ReminderCreate,
     current_user: CurrentUser,
     service: ReminderService = Depends(get_reminder_service),
@@ -56,7 +58,7 @@ async def create_reminder(
     summary="List your reminders for a vehicle, soonest first",
 )
 async def get_reminders(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     include_completed: bool = Query(default=False),
     service: ReminderService = Depends(get_reminder_service),
@@ -76,7 +78,7 @@ async def get_reminders(
     summary="Get a reminder",
 )
 async def get_reminder(
-    reminder_id: int,
+    reminder_id: UUID,
     current_user: CurrentUser,
     service: ReminderService = Depends(get_reminder_service),
 ):
@@ -91,7 +93,7 @@ async def get_reminder(
     summary="Update a reminder",
 )
 async def update_reminder(
-    reminder_id: int,
+    reminder_id: UUID,
     data: ReminderUpdate,
     current_user: CurrentUser,
     service: ReminderService = Depends(get_reminder_service),
@@ -107,7 +109,7 @@ async def update_reminder(
     summary="Mark a reminder done (repeating ones schedule the next)",
 )
 async def complete_reminder(
-    reminder_id: int,
+    reminder_id: UUID,
     current_user: CurrentUser,
     service: ReminderService = Depends(get_reminder_service),
 ):
@@ -125,7 +127,7 @@ async def complete_reminder(
     summary="Delete a reminder",
 )
 async def delete_reminder(
-    reminder_id: int,
+    reminder_id: UUID,
     current_user: CurrentUser,
     service: ReminderService = Depends(get_reminder_service),
 ):

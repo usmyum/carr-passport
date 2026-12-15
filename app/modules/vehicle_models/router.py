@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,7 +36,7 @@ def get_vehicle_model_service(
     summary="Create a model under a make",
 )
 async def create_model(
-    make_id: int,
+    make_id: UUID,
     data: VehicleModelCreate,
     service: VehicleModelService = Depends(
         get_vehicle_model_service
@@ -49,7 +51,7 @@ async def create_model(
     summary="List models, optionally filtered by make",
 )
 async def get_models(
-    make_id: int | None = Query(
+    make_id: UUID | None = Query(
         default=None,
         description="Only return models belonging to this make",
     ),
@@ -66,7 +68,7 @@ async def get_models(
     summary="Get a model",
 )
 async def get_model(
-    model_id: int,
+    model_id: UUID,
     service: VehicleModelService = Depends(
         get_vehicle_model_service
     ),
@@ -80,7 +82,7 @@ async def get_model(
     summary="Update a model",
 )
 async def update_model(
-    model_id: int,
+    model_id: UUID,
     data: VehicleModelUpdate,
     service: VehicleModelService = Depends(
         get_vehicle_model_service
@@ -95,7 +97,7 @@ async def update_model(
     summary="Delete a model",
 )
 async def delete_model(
-    model_id: int,
+    model_id: UUID,
     service: VehicleModelService = Depends(
         get_vehicle_model_service
     ),

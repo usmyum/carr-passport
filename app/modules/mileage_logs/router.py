@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 
 from app.modules.mileage_logs.dependencies import get_mileage_log_service
@@ -19,7 +21,7 @@ router = APIRouter(
     summary="Record an odometer reading",
 )
 async def create_mileage_log(
-    vehicle_id: int,
+    vehicle_id: UUID,
     data: MileageLogCreate,
     current_user: CurrentUser,
     service: MileageLogService = Depends(get_mileage_log_service),
@@ -33,7 +35,7 @@ async def create_mileage_log(
     summary="List a vehicle's odometer readings, newest first",
 )
 async def get_mileage_logs(
-    vehicle_id: int,
+    vehicle_id: UUID,
     current_user: CurrentUser,
     params: PageParams = Depends(get_page_params),
     service: MileageLogService = Depends(get_mileage_log_service),
@@ -58,7 +60,7 @@ async def get_mileage_logs(
     summary="Delete an odometer reading you entered",
 )
 async def delete_mileage_log(
-    log_id: int,
+    log_id: UUID,
     current_user: CurrentUser,
     service: MileageLogService = Depends(get_mileage_log_service),
 ):
