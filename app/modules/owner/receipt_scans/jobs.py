@@ -4,7 +4,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
+from app.modules.accounts.ai_usage.dependencies import get_ai_allowance_service
 from app.modules.history.garages.repository import GarageRepository
 from app.modules.history.mileage_logs.dependencies import get_mileage_log_service
 from app.modules.history.ownerships.dependencies import get_ownership_service
@@ -39,7 +39,7 @@ def build_receipt_scan_service(db: AsyncSession) -> ReceiptScanService:
         service_record_service=service_record_service,
         receipt_service=get_receipt_service(db, storage, service_record_service),
         garage_repository=GarageRepository(db),
-        free_scans_per_month=settings.free_scans_per_month,
+        allowance_service=get_ai_allowance_service(db),
     )
 
 

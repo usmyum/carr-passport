@@ -80,6 +80,7 @@ app/
     accounts/
       users/                 # accounts, preferences + JWT auth
       billing/               # Stripe plans, checkout, webhooks
+      ai_usage/              # AI call ledger + monthly allowance
     catalog/
       makes/                 # vehicle manufacturers (Toyota, Honda, ...)
       vehicle_models/        # models under a make (Corolla, Civic, ...)
@@ -103,6 +104,7 @@ tests/<area>/<domain>/         # mirrors app/modules
 scripts/seed.py                # demo data generator (see below)
 scripts/make_admin.py          # grant/revoke admin rights (no API for it)
 scripts/find_orphaned_files.py # stored files no row uses (report, or --queue to delete)
+scripts/ai_usage_report.py     # AI calls, tokens (and cost) per month
 ```
 
 ## Getting started
@@ -227,6 +229,7 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 | Domain | Routes |
 |---|---|
 | **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` (rotates), `POST /auth/logout`, `POST /auth/verify-email`, 🔒 `POST /auth/resend-verification`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
+| **AI** | 🔒 `GET /ai/usage` (this month's allowance, all AI features) |
 | **Users** | 🔒 `GET /users/me`, 🔒 `PATCH /users/me` (country, locale, time zone, currency, distance unit, reminder emails) |
 | **Makes** | `GET /makes`, `GET /makes/{id}`, 🛡️ `POST /makes`, 🛡️ `PUT/DELETE /makes/{id}` — public catalog, admins edit |
 | **Vehicle models** | `GET /models?make_id=`, `GET /models/{id}`, 🛡️ `POST /models/make/{make_id}`, 🛡️ `PUT/DELETE /models/{id}` — public catalog, admins edit |
@@ -336,10 +339,17 @@ owner. Who may do what is decided in one place, `OwnershipService`:
    attaches the scanned file as the record's receipt. Nothing reaches the
    history without this step.
 
-- **Plans:** every user has a `plan`. `free` gets `FREE_SCANS_PER_MONTH`
-  (default 5) per calendar month (UTC); `pro` is unlimited. Over the limit →
-  `402 quota_exceeded`, checked *before* calling the AI. Billing will set
-  the plan; for now change it in the database.
+- **One AI allowance:** every AI feature draws on the same monthly allowance
+  (calendar month, UTC), counted from the `ai_usage` ledger: one row per AI
+  call, with its model and tokens. `free` gets `FREE_AI_ACTIONS_PER_MONTH`
+  (default 5); `pro` is unlimited unless `PRO_AI_ACTIONS_PER_MONTH` sets a
+  fair-use cap (worth setting before launch). Over it → `402
+  quota_exceeded`, checked *before* calling the AI; a failed call doesn't
+  count. `GET /ai/usage` shows it (`GET /receipt-scans/usage` still works,
+  deprecated).
+- **What it costs:** `python -m scripts.ai_usage_report` lists calls and
+  tokens per month, feature and model, with the cost once
+  `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` are set.
 - **Model:** `AI_MODEL` (default `claude-sonnet-5-5`). HEIC and very large
   photos are converted/scaled to JPEG before sending; the stored receipt is
   always the original file.

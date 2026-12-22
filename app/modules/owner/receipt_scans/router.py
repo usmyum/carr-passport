@@ -3,8 +3,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.db.database import get_db
+from app.modules.accounts.ai_usage.dependencies import get_ai_allowance_service
+from app.modules.accounts.ai_usage.service import AiAllowanceService
 from app.modules.accounts.users.dependencies import CurrentUser
 from app.modules.history.garages.repository import GarageRepository
 from app.modules.history.mileage_logs.dependencies import get_mileage_log_service
@@ -41,6 +42,7 @@ def get_receipt_scan_service(
         get_service_record_service
     ),
     receipt_service: ReceiptService = Depends(get_receipt_service),
+    allowance_service: AiAllowanceService = Depends(get_ai_allowance_service),
 ) -> ReceiptScanService:
 
     return ReceiptScanService(
@@ -51,26 +53,27 @@ def get_receipt_scan_service(
         service_record_service=service_record_service,
         receipt_service=receipt_service,
         garage_repository=GarageRepository(db),
-        free_scans_per_month=settings.free_scans_per_month,
+        allowance_service=allowance_service,
     )
 
 
 @router.get(
     "/usage",
     response_model=ScanUsageResponse,
-    summary="How many scans you've used this month",
+    summary="How many scans you've used this month (use GET /ai/usage)",
+    deprecated=True,
 )
 async def get_scan_usage(
     current_user: CurrentUser,
     service: ReceiptScanService = Depends(get_receipt_scan_service),
 ):
-    used, limit, resets_at = await service.usage(current_user)
+    allowance = await service.usage(current_user)
 
     return ScanUsageResponse(
         plan=current_user.plan,
-        used=used,
-        limit=limit,
-        resets_at=resets_at,
+        used=allowance.used,
+        limit=allowance.limit,
+        resets_at=allowance.resets_at,
     )
 
 

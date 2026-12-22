@@ -85,7 +85,11 @@ def reader_returning(parsed_output) -> tuple[ClaudeReceiptReader, dict]:
 
     async def fake_parse(**kwargs):
         captured.update(kwargs)
-        return SimpleNamespace(parsed_output=parsed_output, stop_reason="end_turn")
+        return SimpleNamespace(
+            parsed_output=parsed_output,
+            stop_reason="end_turn",
+            usage=SimpleNamespace(input_tokens=1_234, output_tokens=56),
+        )
 
     reader.client = SimpleNamespace(messages=SimpleNamespace(parse=fake_parse))
 
@@ -97,7 +101,13 @@ async def test_claude_reader_returns_the_parsed_output():
 
     result = await reader.read(image_bytes((100, 100), "JPEG"), "image/jpeg")
 
-    assert result == EXTRACTION
+    assert result.output == EXTRACTION
+    # Tokens come back too, for the AI usage ledger.
+    assert (result.usage.model, result.usage.input_tokens, result.usage.output_tokens) == (
+        "claude-test",
+        1_234,
+        56,
+    )
     assert captured["model"] == "claude-test"
     assert captured["output_format"] is ReceiptExtraction
     assert captured["messages"][0]["content"][0]["type"] == "image"

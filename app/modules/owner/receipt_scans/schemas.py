@@ -74,7 +74,7 @@ class ReceiptScanResponse(BaseModel):
 
 class ScanUsageResponse(BaseModel):
     plan: Literal["free", "pro"]
-    used: int = Field(description="Scans this calendar month (UTC)")
+    used: int = Field(description="AI actions this calendar month (UTC), all features")
     limit: int | None = Field(description="null = unlimited")
     resets_at: datetime
 

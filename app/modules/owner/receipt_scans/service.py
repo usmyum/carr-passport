@@ -1,8 +1,10 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from app.db.base import utc_now
-from app.modules.accounts.users.models import User, UserPlan
+from app.modules.accounts.ai_usage.models import AiFeature
+from app.modules.accounts.ai_usage.service import AiAllowance, AiAllowanceService
+from app.modules.accounts.users.models import User
 from app.modules.history.garages.repository import GarageRepository
 from app.modules.history.mileage_logs.service import MileageLogService
 from app.modules.history.ownerships.service import OwnershipService
@@ -17,7 +19,6 @@ from app.shared.ai import ReceiptExtraction, ReceiptReader
 from app.shared.exceptions import (
     ConflictException,
     NotFoundException,
-    PaymentRequiredException,
     ValidationException,
 )
 from app.shared.i18n import is_currency
@@ -26,19 +27,6 @@ from app.shared.storage import Storage, build_object_key, ensure_upload_allowed
 # An unsaved scan's photo is kept this long, then deleted. Saving it as a
 # record after that means scanning again.
 UNUSED_SCAN_FILE_DAYS = 30
-
-
-def month_start(now: datetime) -> datetime:
-    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-
-def next_month_start(now: datetime) -> datetime:
-    start = month_start(now)
-
-    if start.month == 12:
-        return start.replace(year=start.year + 1, month=1)
-
-    return start.replace(month=start.month + 1)
 
 
 class ReceiptScanService:
@@ -58,7 +46,7 @@ class ReceiptScanService:
         service_record_service: ServiceRecordService,
         receipt_service: ReceiptService,
         garage_repository: GarageRepository,
-        free_scans_per_month: int,
+        allowance_service: AiAllowanceService,
     ):
         self.repository = repository
         self.storage = storage
@@ -67,7 +55,7 @@ class ReceiptScanService:
         self.service_record_service = service_record_service
         self.receipt_service = receipt_service
         self.garage_repository = garage_repository
-        self.free_scans_per_month = free_scans_per_month
+        self.allowance_service = allowance_service
 
     async def scan(
         self,
@@ -90,11 +78,18 @@ class ReceiptScanService:
 
         ensure_upload_allowed(content_type, len(content))
 
-        await self._ensure_quota(user)
+        await self.allowance_service.ensure_available(user)
 
         # Read first, store after: a failed read leaves no orphaned file
         # and doesn't count against the allowance.
-        extraction = await reader.read(content, content_type)
+        result = await reader.read(content, content_type)
+        extraction = result.output
+
+        await self.allowance_service.record(
+            user,
+            AiFeature.RECEIPT_SCAN,
+            result.usage,
+        )
 
         draft, warnings = await self._build_draft(vehicle_id, extraction)
 
@@ -109,7 +104,7 @@ class ReceiptScanService:
             original_filename=filename,
             content_type=content_type,
             size_bytes=len(content),
-            model=reader.model_name,
+            model=result.usage.model,
             extraction=extraction.model_dump(mode="json"),
             draft=draft.model_dump(mode="json"),
             warnings=warnings,
@@ -178,27 +173,11 @@ class ReceiptScanService:
             utc_now() - timedelta(days=UNUSED_SCAN_FILE_DAYS)
         )
 
-    async def usage(self, user: User) -> tuple[int, int | None, datetime]:
-        """(scans this month, limit or None for unlimited, when it resets)."""
+    async def usage(self, user: User) -> AiAllowance:
+        """Kept for `GET /receipt-scans/usage`; the allowance is shared by
+        every AI feature now (`GET /ai/usage`)."""
 
-        now = datetime.now(UTC)
-        used = await self.repository.count_since(user.id, month_start(now))
-
-        return used, self._limit_for(user), next_month_start(now)
-
-    async def _ensure_quota(self, user: User) -> None:
-
-        used, limit, resets_at = await self.usage(user)
-
-        if limit is not None and used >= limit:
-            raise PaymentRequiredException(
-                f"You've used your {limit} free receipt scans this month. "
-                f"Upgrade to Pro for unlimited scans, or wait until "
-                f"{resets_at.day} {resets_at:%B}."
-            )
-
-    def _limit_for(self, user: User) -> int | None:
-        return None if user.plan == UserPlan.PRO else self.free_scans_per_month
+        return await self.allowance_service.allowance(user)
 
     async def _build_draft(
         self,

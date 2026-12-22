@@ -9,6 +9,7 @@ URLs are unchanged by this grouping: only `business_router` adds a prefix.
 
 from fastapi import APIRouter
 
+from app.modules.accounts.ai_usage.router import router as ai_usage_router
 from app.modules.accounts.billing.router import router as billing_router
 from app.modules.accounts.users.router import auth_router, users_router
 from app.modules.catalog.makes.router import router as makes_router
@@ -36,11 +37,13 @@ def _combine(*routers: APIRouter, prefix: str = "") -> APIRouter:
     return combined
 
 
-# Every app: signing in, the account, its plan, and the make/model catalog.
+# Every app: signing in, the account, its plan and AI allowance, and the
+# make/model catalog.
 common_router = _combine(
     auth_router,
     users_router,
     billing_router,
+    ai_usage_router,
     makes_router,
     vehicle_models_router,
 )

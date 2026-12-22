@@ -14,6 +14,7 @@ import base64
 import io
 import logging
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from functools import lru_cache
 
 import anthropic
@@ -33,6 +34,22 @@ register_heif_opener()  # lets Pillow open iPhone HEIC photos
 # edge the API would shrink them anyway, so sending more only adds latency.
 VISION_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 MAX_IMAGE_EDGE = 1568
+
+
+@dataclass(frozen=True)
+class AiCallUsage:
+    """What one AI call used, for cost tracking. Tokens are what the API
+    bills; turning them into money depends on the model's price."""
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
+class AiResult[T]:
+    output: T
+    usage: AiCallUsage
 
 
 class ReceiptLineItem(BaseModel):
@@ -81,7 +98,11 @@ class ReceiptReader(ABC):
     model_name: str
 
     @abstractmethod
-    async def read(self, content: bytes, content_type: str) -> ReceiptExtraction:
+    async def read(
+        self,
+        content: bytes,
+        content_type: str,
+    ) -> AiResult[ReceiptExtraction]:
         """Extract a receipt. Raises `AiException` if the model can't."""
 
 
@@ -95,7 +116,11 @@ class ClaudeReceiptReader(ReceiptReader):
             max_retries=2,
         )
 
-    async def read(self, content: bytes, content_type: str) -> ReceiptExtraction:
+    async def read(
+        self,
+        content: bytes,
+        content_type: str,
+    ) -> AiResult[ReceiptExtraction]:
 
         source_block = await asyncio.to_thread(
             build_source_block,
@@ -131,7 +156,14 @@ class ClaudeReceiptReader(ReceiptReader):
             logger.warning("Receipt scan gave no output (stop_reason=%s)", response.stop_reason)
             raise AiException("Couldn't read this receipt. Try a clearer photo.")
 
-        return extraction
+        return AiResult(
+            output=extraction,
+            usage=AiCallUsage(
+                model=self.model_name,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+            ),
+        )
 
 
 def build_source_block(content: bytes, content_type: str) -> dict:

@@ -45,7 +45,7 @@ Domains are grouped by which product they belong to:
 
 | Area | Domains | What it is |
 |---|---|---|
-| `accounts` | users, billing | Who you are, what you pay. Every app uses it. |
+| `accounts` | users, billing, ai_usage | Who you are, what you pay. Every app uses it. |
 | `catalog` | makes, vehicle_models | Reference data. |
 | `history` | vehicles, ownerships, service_records, receipts, mileage_logs, garages | The passport itself — the core every app shares. |
 | `owner` | documents, reminders, dashboard, notifications, shares, receipt_scans | Consumer-app features. |
@@ -91,7 +91,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `storage.py` | `Storage` ABC + `S3Storage`. All uploads go through `get_storage()`; `ensure_upload_allowed()` checks type and size. |
 | `slug.py` | `generate_slug()` |
 | `email.py` | `EmailSender` ABC + `SmtpEmailSender`. All email goes through `get_email_sender()`. |
-| `ai.py` | `ReceiptReader` ABC + `ClaudeReceiptReader`. All AI calls go through `get_receipt_reader()`; tests override it with a fake. |
+| `ai.py` | `ReceiptReader` ABC + `ClaudeReceiptReader`. All AI calls go through `get_receipt_reader()`; tests override it with a fake. Readers return `AiResult(output, usage)`: a feature calls `AiAllowanceService.ensure_available()` before the AI and `record()` after, so every call is counted and costed. |
 | `due.py` | `due_status()` → `overdue` / `due_soon` / `ok`. Used by documents, reminders, dashboard. |
 | `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `format_distance()`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
 | `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). Counts in Redis when `REDIS_URL` is set, in memory otherwise; fails open if Redis is down. |
