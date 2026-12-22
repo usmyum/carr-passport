@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
 
+    # bcrypt cost: each +1 doubles the time to hash (and to guess). 12 is
+    # about 0.25s. Tests drop it to 4 (the minimum); never do that in prod.
+    bcrypt_rounds: int = Field(default=12, ge=4, le=31)
+
     # Redis: shared rate-limit counters and the background-job queue.
     # Without it rate limits are per-process and the worker can't run.
     redis_url: str | None = None

@@ -35,7 +35,7 @@ def hash_password(password: str) -> str:
 
     return bcrypt.hashpw(
         password_bytes,
-        bcrypt.gensalt(),
+        bcrypt.gensalt(rounds=settings.bcrypt_rounds),
     ).decode("utf-8")
 
 
