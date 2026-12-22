@@ -34,6 +34,9 @@ class ShareResponse(BaseModel):
     last_viewed_at: datetime | None
     created_at: datetime
 
+    summary: str | None = Field(description="AI-written summary shown with the history")
+    summary_generated_at: datetime | None
+
     @classmethod
     def build(cls, share: Any) -> "ShareResponse":
 
@@ -84,11 +87,39 @@ class PublicMileageReading(BaseModel):
     odometer: int
 
 
+class HistoryChecks(BaseModel):
+    """Worked out from the records by plain code, never by AI."""
+
+    record_count: int
+    first_service: date | None
+    last_service: date | None
+    records_with_receipts: int
+    records_with_garage: int
+    average_km_per_year: int | None = Field(
+        description="From the odometer readings; null under six months of them",
+    )
+    flags: list[str] = Field(
+        description="Things a buyer may want to ask about: long gaps, an "
+        "odometer that went down, no receipts",
+    )
+
+
+class HistorySummary(BaseModel):
+    text: str
+    generated_at: datetime
+    note: str = (
+        "Written by AI from the records below when the link was shared. "
+        "The owner can remove it but can't edit it."
+    )
+
+
 class PublicHistory(BaseModel):
     vehicle: PublicVehicle
     service_records: list[PublicServiceRecord] = Field(description="Newest first")
     mileage: list[PublicMileageReading] = Field(description="Oldest first")
     total_spend: list[Money] = Field(description="One total per currency")
+    checks: HistoryChecks
+    summary: HistorySummary | None
     generated_at: datetime
     link_expires_at: datetime
 

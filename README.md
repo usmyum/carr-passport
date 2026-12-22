@@ -246,7 +246,7 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 | **Documents** | 🔒 `POST/GET /documents/vehicle/{vehicle_id}` (multipart upload), 🔒 `POST /documents/vehicle/{vehicle_id}/scan` (AI fills it in), 🔒 `GET/PUT/DELETE /documents/{id}`, 🔒 `GET /documents/{id}/download-url` |
 | **Reminders** | 🔒 `POST/GET /reminders/vehicle/{vehicle_id}` (`?include_completed=true`), 🔒 `GET/PUT/DELETE /reminders/{id}`, 🔒 `POST /reminders/{id}/complete` |
 | **Dashboard** | 🔒 `GET /dashboard` |
-| **Sharing** | 🔒 `POST/GET /shares/vehicle/{vehicle_id}`, 🔒 `DELETE /shares/{id}` (revoke), `GET /public/history/{token}`, `GET /public/history/{token}/pdf` — public, no login |
+| **Sharing** | 🔒 `POST/GET /shares/vehicle/{vehicle_id}`, 🔒 `DELETE /shares/{id}` (revoke), 🔒 `POST/DELETE /shares/{id}/summary` (AI summary), `GET /public/history/{token}`, `GET /public/history/{token}/pdf` — public, no login |
 
 `GET /health` (no prefix) is a plain liveness probe.
 
@@ -334,6 +334,17 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   and odometer readings — never anything identifying an owner. Also as a PDF.
   Links can be revoked, count their views, and stop working when the car is
   sold. Public endpoints are rate-limited (60/min per IP).
+- **Checks for buyers:** every shared history carries `checks`, worked out
+  by plain code (no AI): record count and span, how many have receipts or a
+  named garage, average km a year, and `flags` worth asking about, such as
+  service gaps over 18 months, a last service over 18 months ago, an odometer
+  that went down, or no receipts at all.
+- **AI summary (optional):** `POST /shares/{id}/summary` has Claude write 3–5
+  neutral sentences for the buyer, in the owner's `locale`, from exactly what
+  the buyer sees (minus VIN and plate) plus the checks. It's told to mention
+  every flag and never to guess at condition or value. It appears on the
+  page and PDF labelled as AI-written. The owner can regenerate it or remove
+  it (`DELETE /shares/{id}/summary`) but can't edit it. One AI action each.
 
 ### AI receipt scanning
 
@@ -368,8 +379,9 @@ owner. Who may do what is decided in one place, `OwnershipService`:
 - **No key, no problem:** with `ANTHROPIC_API_KEY` empty, scanning answers
   `503 service_unavailable` and everything else works. Tests use a fake
   reader, so CI never calls the API.
-- **Privacy:** receipt and document images are sent to Anthropic to be read;
-  mention it in the privacy policy before launch.
+- **Privacy:** receipt and document images, and a shared history's records
+  (for its summary), are sent to Anthropic; mention it in the privacy
+  policy before launch.
 
 To try it for real, put a key in `.env` (`ANTHROPIC_API_KEY=...`), run
 `docker compose up -d api`, and use Swagger at `/docs`.
