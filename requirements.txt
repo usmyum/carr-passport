@@ -40,3 +40,4 @@ httpx
 # Dev tooling
 Faker
 ruff
+import-linter  # `lint-imports`: architecture rules in .importlinter

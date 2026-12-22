@@ -21,16 +21,31 @@ understandable architecture over clever abstraction. See
 ## Architecture
 
 The app is organized by **domain**, not by technical layer. Each business
-domain is a self-contained "vertical slice" under `app/modules/<domain>/`:
+domain is a self-contained "vertical slice" under `app/modules/<area>/<domain>/`:
 
 ```
-app/modules/<domain>/
+app/modules/<area>/<domain>/
   models.py      # SQLAlchemy ORM models for this domain only
   schemas.py     # Pydantic Create / Update / Response variants
   repository.py  # ALL direct DB access for this domain
   service.py     # Business logic — routers never call repository directly
   router.py      # FastAPI routes only. Thin — calls service, returns response.
 ```
+
+Domains are grouped into **product areas**, and an area may only import the
+areas below it — checked in CI by `lint-imports` (rules in `.importlinter`):
+
+```
+owner  │ business        consumer-app features │ garage-app features (next)
+───────┴─────────
+history                  the passport: vehicles, ownership, records, receipts, mileage, garages
+───────┬─────────
+catalog│ accounts        makes & models │ users & billing
+```
+
+That's what lets new apps (garages, fleets, insurers) share the vehicle
+history without getting tangled up in each other. `app/api/routers.py`
+decides which audience gets which routes; `main.py` only mounts those.
 
 Shared infrastructure used by more than one domain lives in `app/shared/`
 instead of being duplicated:
@@ -56,17 +71,30 @@ Every error, from any endpoint, comes back the same shape:
 app/
   core/config.py            # Settings (env-driven)
   db/                        # engine/session, declarative Base, the model registry
+  api/routers.py             # which routes each app (audience) gets
   modules/
-    users/                   # accounts + JWT auth (register/login/refresh/me)
-    makes/                   # vehicle manufacturers (Toyota, Honda, ...)
-    vehicle_models/          # models under a make (Corolla, Civic, ...)
-    vehicles/                # a specific owned vehicle
-    garages/                 # shared directory of service garages
-    service_records/         # the actual history entries against a vehicle
-    receipts/                # files attached to a service record
+    accounts/
+      users/                 # accounts, preferences + JWT auth
+      billing/               # Stripe plans, checkout, webhooks
+    catalog/
+      makes/                 # vehicle manufacturers (Toyota, Honda, ...)
+      vehicle_models/        # models under a make (Corolla, Civic, ...)
+    history/
+      vehicles/              # a vehicle, identified by its VIN
+      ownerships/            # who owns it, who owned it, transfers
+      service_records/       # the history entries against a vehicle
+      receipts/              # files attached to a service record
+      mileage_logs/          # odometer history
+      garages/               # shared directory of service garages
+    owner/
+      documents/             # insurance, registration, ... with expiry
+      reminders/             # due by date and/or mileage
+      dashboard/             # what's due, spend, each car at a glance
+      shares/                # public history link + PDF
+      receipt_scans/         # AI receipt reading (Pro)
   shared/                    # cross-domain infrastructure (see above)
 alembic/versions/             # migrations
-tests/<domain>/                # one test module per domain, mirrors app/modules
+tests/<area>/<domain>/         # mirrors app/modules
 scripts/seed.py                # demo data generator (see below)
 ```
 
