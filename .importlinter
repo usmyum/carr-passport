@@ -1,0 +1,32 @@
+# Architecture rules, checked in CI (`lint-imports`). See CLAUDE.md.
+
+[importlinter]
+root_package = app
+
+# Product areas may only import areas below them. Areas on the same line
+# are siblings and must not import each other; (business) is optional
+# until the garage app has modules.
+[importlinter:contract:areas]
+name = Product areas only depend downward
+type = layers
+containers =
+    app.modules
+layers =
+    owner | (business)
+    history
+    catalog | accounts
+
+# Shared infrastructure knows nothing about features, so any module can
+# use it. app.db.models is the exception: it re-exports every model so
+# Alembic sees them all.
+[importlinter:contract:infrastructure]
+name = Shared infrastructure never imports feature modules
+type = forbidden
+source_modules =
+    app.shared
+    app.core
+    app.db.base
+    app.db.database
+forbidden_modules =
+    app.modules
+    app.api

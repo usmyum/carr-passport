@@ -15,12 +15,12 @@ abstraction.
 - MinIO locally / S3-compatible storage in prod for receipt files
 - JWT auth (access + refresh tokens)
 
-## Architecture: vertical slice modules
+## Architecture: vertical slice modules, grouped by product area
 This project is organized by **domain**, not by technical layer. Each business domain
-lives in its own folder under `app/modules/<domain>/` and is self-contained:
+lives in its own folder under `app/modules/<area>/<domain>/` and is self-contained:
 
 ```
-app/modules/<domain>/
+app/modules/<area>/<domain>/
   models.py      # SQLAlchemy ORM models for this domain only
   schemas.py     # Pydantic request/response models (Create, Update, Read variants)
   repository.py  # ALL direct DB access (queries, commits) for this domain lives here
@@ -37,6 +37,32 @@ Rules:
   own module, not bolted onto an existing domain.
 - Shared code used by 2+ modules (base repository class, custom exceptions, pagination
   helpers) goes in `app/shared/`, not duplicated per module.
+
+### Product areas
+Domains are grouped by which product they belong to:
+
+| Area | Domains | What it is |
+|---|---|---|
+| `accounts` | users, billing | Who you are, what you pay. Every app uses it. |
+| `catalog` | makes, vehicle_models | Reference data. |
+| `history` | vehicles, ownerships, service_records, receipts, mileage_logs, garages | The passport itself — the core every app shares. |
+| `owner` | documents, reminders, dashboard, shares, receipt_scans | Consumer-app features. |
+| `business` | *(next: the garage app)* | Garage-app features. |
+
+**Areas only import downward:** `owner` / `business` → `history` → `catalog` / `accounts`.
+Areas on the same level never import each other (`owner` ↛ `business`). `app/shared`,
+`app/core` and `app/db` never import a module. These rules are enforced by
+`lint-imports` (config in `.importlinter`) in CI — a PR that breaks them fails.
+
+If a lower area seems to need something from a higher one, the code is in the wrong
+area, or the higher area should call down instead. Don't add an exception to the
+contract.
+
+### API surfaces
+`app/api/routers.py` decides which app serves which routes: `common_router` (auth,
+account, billing, catalog), `owner_router`, `public_router` (no login) and
+`business_router` (`/api/v1/business/...`). `main.py` mounts only these. A new module's
+router is added to its audience's router there, never directly to `main.py`.
 
 ### The 404 pattern
 `service.get(id)` fetches **or raises** `NotFoundException`. Routers call it and return —
@@ -90,7 +116,7 @@ Validation errors add `"details": [{"field": "year", "message": "..."}]`.
   registered in `main.py`. Routers should not contain try/except blocks for domain errors.
 
 ## Testing
-- Every new module gets at least a happy-path test under `tests/<domain>/`.
+- Every new module gets at least a happy-path test under `tests/<area>/<domain>/`.
 - Use pytest + httpx `AsyncClient` against the FastAPI app with a test database.
 - When generating a new module, always generate its test alongside it — don't leave this
   for later.

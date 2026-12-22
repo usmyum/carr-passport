@@ -54,6 +54,7 @@ Keep a branch to **one** concern. Two unrelated changes are two PRs.
 
 ```bash
 docker compose exec api ruff check .
+docker compose exec api lint-imports
 docker compose exec api python -m pytest -q
 ```
 
@@ -104,7 +105,9 @@ Architecture, naming and testing rules live in [CLAUDE.md](CLAUDE.md) — the
 same rules apply to humans and AI agents. The ones reviewers check most:
 
 - `router.py` → `service.py` → `repository.py`; never skip a layer.
-- Every new module has at least a happy-path test under `tests/<domain>/`.
+- New code goes in the right product area, and areas only import downward —
+  `lint-imports` fails the PR otherwise (see CLAUDE.md → Product areas).
+- Every new module has at least a happy-path test under `tests/<area>/<domain>/`.
 - Every schema change has an Alembic migration; never edit the DB by hand.
 - New ORM classes are re-exported from `app/db/models.py`.
 - Secrets live in `.env` (git-ignored). New settings go in `.env.example`
