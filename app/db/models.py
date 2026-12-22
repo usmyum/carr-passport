@@ -5,6 +5,7 @@ Every new module must add its models here or migrations will silently miss
 the new tables.
 """
 
+from app.modules.accounts.ai_usage.models import AiUsage
 from app.modules.accounts.billing.models import StripeEvent, Subscription
 from app.modules.accounts.users.models import OneTimeToken, RefreshToken, User
 from app.modules.catalog.makes.models import Make
@@ -23,6 +24,7 @@ from app.modules.owner.shares.models import VehicleShare
 from app.shared.file_cleanup import DeletedFile
 
 __all__ = [
+    "AiUsage",
     "DeletedFile",
     "DueNotification",
     "Garage",

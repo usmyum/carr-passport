@@ -30,6 +30,8 @@ from app.db.database import get_db
 from app.main import app
 from app.modules.accounts.users.repository import UserRepository
 from app.shared.ai import (
+    AiCallUsage,
+    AiResult,
     ReceiptExtraction,
     ReceiptLineItem,
     ReceiptReader,
@@ -156,10 +158,17 @@ class FakeReceiptReader(ReceiptReader):
             warnings=[],
         )
 
-    async def read(self, content: bytes, content_type: str) -> ReceiptExtraction:
+    async def read(self, content: bytes, content_type: str) -> AiResult[ReceiptExtraction]:
         self.calls.append(content_type)
 
-        return self.result
+        return AiResult(
+            output=self.result,
+            usage=AiCallUsage(
+                model=self.model_name,
+                input_tokens=1_500,
+                output_tokens=300,
+            ),
+        )
 
 
 @pytest.fixture

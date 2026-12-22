@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,9 +63,26 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     ai_model: str = "claude-sonnet-5-5"
 
-    # Plans: free accounts get this many receipt scans per calendar month
-    # (UTC); pro accounts are unlimited.
-    free_scans_per_month: int = 5
+    # Plans: AI actions (receipt scans today; every AI feature draws on the
+    # same allowance) per calendar month, UTC. FREE_SCANS_PER_MONTH is the
+    # old name, still read.
+    free_ai_actions_per_month: int = Field(
+        default=5,
+        validation_alias=AliasChoices(
+            "free_ai_actions_per_month",
+            "free_scans_per_month",
+        ),
+    )
+
+    # Fair-use cap for Pro. Unset = unlimited. Worth setting before launch,
+    # so one account can't run up an unbounded AI bill.
+    pro_ai_actions_per_month: int | None = None
+
+    # Optional: model prices in USD per million tokens, from Anthropic's
+    # pricing page. Only used to show costs in `scripts/ai_usage_report.py`;
+    # tokens are recorded either way.
+    ai_price_input_per_mtok: Decimal | None = None
+    ai_price_output_per_mtok: Decimal | None = None
 
     # Billing (Stripe). Without a secret key the billing endpoints answer
     # 503. Prices are created in the Stripe dashboard, so changing what Pro

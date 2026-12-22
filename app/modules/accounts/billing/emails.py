@@ -38,8 +38,8 @@ def pro_ended_email(to: str) -> Email:
         subject="Your Car Passport Pro plan has ended",
         body=(
             "Your account is back on the free plan. Your vehicles, records "
-            "and receipts are all still there; receipt scans are limited to "
-            f"{settings.free_scans_per_month} a month again.\n\n"
+            "and receipts are all still there; AI features are limited to "
+            f"{settings.free_ai_actions_per_month} uses a month again.\n\n"
             f"You can resubscribe any time: {settings.frontend_url}/billing"
         ),
     )

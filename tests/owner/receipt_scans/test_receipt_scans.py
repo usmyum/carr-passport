@@ -160,7 +160,7 @@ async def test_free_plan_quota(
 ):
     from app.core.config import settings
 
-    monkeypatch.setattr(settings, "free_scans_per_month", 2)
+    monkeypatch.setattr(settings, "free_ai_actions_per_month", 2)
 
     for _ in range(2):
         assert (await scan(client, vehicle, auth_headers)).status_code == 201
