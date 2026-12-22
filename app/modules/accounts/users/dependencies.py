@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.database import get_db
 from app.modules.accounts.users.models import User
 from app.modules.accounts.users.repository import UserRepository
-from app.shared.exceptions import UnauthorizedException
+from app.shared.exceptions import ForbiddenException, UnauthorizedException
 from app.shared.security import decode_token
 
 # FastAPI's HTTPBearer defaults to raising a bare 403 when the header is
@@ -41,3 +41,14 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_admin_user(user: CurrentUser) -> User:
+
+    if not user.is_admin:
+        raise ForbiddenException("Only admins can do this")
+
+    return user
+
+
+AdminUser = Annotated[User, Depends(get_admin_user)]

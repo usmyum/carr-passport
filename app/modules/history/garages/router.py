@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
+from app.modules.accounts.users.dependencies import AdminUser, CurrentUser
 from app.modules.history.garages.repository import GarageRepository
 from app.modules.history.garages.schemas import (
     GarageCreate,
@@ -34,6 +35,7 @@ def get_garage_service(
     summary="Add a garage",
 )
 async def create_garage(
+    current_user: CurrentUser,
     data: GarageCreate,
     service: GarageService = Depends(get_garage_service),
 ):
@@ -69,6 +71,7 @@ async def get_garage(
     summary="Update a garage",
 )
 async def update_garage(
+    admin: AdminUser,
     garage_id: UUID,
     data: GarageUpdate,
     service: GarageService = Depends(get_garage_service),
@@ -82,6 +85,7 @@ async def update_garage(
     summary="Delete a garage",
 )
 async def delete_garage(
+    admin: AdminUser,
     garage_id: UUID,
     service: GarageService = Depends(get_garage_service),
 ):

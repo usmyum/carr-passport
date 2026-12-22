@@ -3,7 +3,9 @@
 Drives the real HTTP API rather than writing to the DB directly — every row
 created here passes through the same validation and business logic (slug
 generation, uniqueness checks, ownership) that a real client would trigger.
-Requires the stack to already be up: `docker compose up -d`.
+Requires the stack to already be up: `docker compose up -d`. Run it inside
+the API container: catalog writes need an admin, and the seed promotes its
+admin user directly in the database (there's no API for that).
 
 Usage:
     docker compose exec api python -m scripts.seed
@@ -22,6 +24,8 @@ from decimal import Decimal
 
 import httpx
 from faker import Faker
+
+from scripts.make_admin import set_admin
 
 BASE_URL = os.environ.get(
     "SEED_BASE_URL",
@@ -47,6 +51,8 @@ SERVICE_TYPES = [
     "Coolant flush",
 ]
 
+ADMIN_USER = ("admin@example.com", "password123")
+
 DEMO_USERS = [
     ("alice@example.com", "password123"),
     ("bob@example.com", "password123"),
@@ -57,14 +63,22 @@ RECORDS_PER_VEHICLE = (2, 4)
 GARAGE_COUNT = 5
 
 
-async def get_or_create_make(client: httpx.AsyncClient, name: str) -> dict:
+async def get_or_create_make(
+        client: httpx.AsyncClient,
+        headers: dict,
+        name: str,
+) -> dict:
     existing = await client.get("/makes")
 
     for make in existing.json():
         if make["name"] == name:
             return make
 
-    response = await client.post("/makes", json={"name": name})
+    response = await client.post(
+        "/makes",
+        json={"name": name},
+        headers=headers,
+    )
     response.raise_for_status()
 
     return response.json()
@@ -72,6 +86,7 @@ async def get_or_create_make(client: httpx.AsyncClient, name: str) -> dict:
 
 async def get_or_create_model(
         client: httpx.AsyncClient,
+        headers: dict,
         make_id: str,
         name: str,
 ) -> dict:
@@ -84,13 +99,18 @@ async def get_or_create_model(
     response = await client.post(
         f"/models/make/{make_id}",
         json={"name": name},
+        headers=headers,
     )
     response.raise_for_status()
 
     return response.json()
 
 
-async def get_or_create_garage(client: httpx.AsyncClient, name: str) -> dict:
+async def get_or_create_garage(
+        client: httpx.AsyncClient,
+        headers: dict,
+        name: str,
+) -> dict:
     existing = await client.get("/garages")
 
     for garage in existing.json():
@@ -105,6 +125,7 @@ async def get_or_create_garage(client: httpx.AsyncClient, name: str) -> dict:
             "phone": fake.phone_number(),
             "email": fake.company_email(),
         },
+        headers=headers,
     )
     response.raise_for_status()
 
@@ -219,11 +240,22 @@ async def seed() -> None:
 
         print(f"Seeding {BASE_URL} ...\n")
 
+        # Admin rights are checked on every request, so a token issued just
+        # before the promotion works.
+        admin_tokens = await get_or_create_user(client, *ADMIN_USER)
+        await set_admin(ADMIN_USER[0], is_admin=True)
+        admin_headers = {"Authorization": f"Bearer {admin_tokens['access_token']}"}
+
         makes = {}
         for make_name, model_names in MAKES_AND_MODELS.items():
-            make = await get_or_create_make(client, make_name)
+            make = await get_or_create_make(client, admin_headers, make_name)
             models = [
-                await get_or_create_model(client, make["id"], model_name)
+                await get_or_create_model(
+                    client,
+                    admin_headers,
+                    make["id"],
+                    model_name,
+                )
                 for model_name in model_names
             ]
             makes[make_name] = (make, models)
@@ -236,7 +268,11 @@ async def seed() -> None:
         print(f"Makes/models ready: {len(makes)} makes, {len(model_pool)} models")
 
         garages = [
-            await get_or_create_garage(client, fake.unique.company())
+            await get_or_create_garage(
+                client,
+                admin_headers,
+                fake.unique.company(),
+            )
             for _ in range(GARAGE_COUNT)
         ]
         print(f"Garages ready: {len(garages)}")
@@ -300,7 +336,7 @@ async def seed() -> None:
         print(f"Receipts uploaded: {receipt_count}")
 
         print("\nDemo logins (POST /api/v1/auth/login):")
-        for email, password in DEMO_USERS:
+        for email, password in [ADMIN_USER, *DEMO_USERS]:
             print(f"  {email} / {password}")
 
         print(

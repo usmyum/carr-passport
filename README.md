@@ -39,8 +39,10 @@ areas below it — checked in CI by `lint-imports` (rules in `.importlinter`):
 owner  │ business        consumer-app features │ garage-app features (next)
 ───────┴─────────
 history                  the passport: vehicles, ownership, records, receipts, mileage, garages
-───────┬─────────
-catalog│ accounts        makes & models │ users & billing
+─────────────────
+catalog                  makes & models
+─────────────────
+accounts                 users & billing — anything may need to know who's signed in
 ```
 
 That's what lets new apps (garages, fleets, insurers) share the vehicle
@@ -96,6 +98,7 @@ app/
 alembic/versions/             # migrations
 tests/<area>/<domain>/         # mirrors app/modules
 scripts/seed.py                # demo data generator (see below)
+scripts/make_admin.py          # grant/revoke admin rights (no API for it)
 ```
 
 ## Getting started
@@ -127,11 +130,12 @@ The API is now at `http://localhost:8000`, interactive docs at
 docker compose exec api python -m scripts.seed
 ```
 
-Creates 5 makes with real models, 5 garages, two demo users, and a batch of
-vehicles/service records/receipts spread across them. Prints the demo logins
-when it finishes:
+Creates 5 makes with real models, 5 garages, an admin, two demo users, and a
+batch of vehicles/service records/receipts spread across them. Prints the demo
+logins when it finishes:
 
 ```
+admin@example.com / password123   (admin: can edit the catalog)
 alice@example.com / password123
 bob@example.com   / password123
 ```
@@ -145,6 +149,17 @@ Log in via `POST /api/v1/auth/login` in `/docs`, copy the `access_token`,
 click **Authorize**, and every protected endpoint has real data behind it.
 Re-running the script is safe — makes, models, garages and the demo users are
 reused; vehicles/records/receipts get a fresh batch added each time.
+
+### Admins
+
+Admins look after the data everyone shares: they're the only ones who can
+change the make/model catalog or edit and remove garages (🛡️ in the table
+below). There's deliberately no API to become one:
+
+```bash
+docker compose exec api python -m scripts.make_admin someone@example.com
+docker compose exec api python -m scripts.make_admin someone@example.com --revoke
+```
 
 ### Run the tests
 
@@ -172,18 +187,18 @@ workflow are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## API overview
 
-All routes are prefixed with `/api/v1`. 🔒 = requires `Authorization: Bearer
+All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `Authorization: Bearer
 <token>`.
 
 | Domain | Routes |
 |---|---|
 | **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` (rotates), `POST /auth/logout`, `POST /auth/verify-email`, 🔒 `POST /auth/resend-verification`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
 | **Users** | 🔒 `GET /users/me`, 🔒 `PATCH /users/me` (country, locale, time zone, currency, distance unit) |
-| **Makes** | `POST/GET /makes`, `GET/PUT/DELETE /makes/{id}` — public catalog |
-| **Vehicle models** | `POST /models/make/{make_id}`, `GET /models?make_id=`, `GET/PUT/DELETE /models/{id}` — public catalog |
+| **Makes** | `GET /makes`, `GET /makes/{id}`, 🛡️ `POST /makes`, 🛡️ `PUT/DELETE /makes/{id}` — public catalog, admins edit |
+| **Vehicle models** | `GET /models?make_id=`, `GET /models/{id}`, 🛡️ `POST /models/make/{make_id}`, 🛡️ `PUT/DELETE /models/{id}` — public catalog, admins edit |
 | **Vehicles** | 🔒 `POST/GET /vehicles` (paginated, `?include_past=true` adds cars you sold), 🔒 `GET/PUT/DELETE /vehicles/{id}` |
 | **Ownership transfers** | 🔒 `POST /transfers/vehicle/{vehicle_id}`, 🔒 `GET /transfers/incoming`, 🔒 `GET /transfers/outgoing`, 🔒 `POST /transfers/{id}/accept\|decline\|cancel` |
-| **Garages** | `POST/GET /garages`, `GET/PUT/DELETE /garages/{id}` — public directory |
+| **Garages** | `GET /garages`, `GET /garages/{id}`, 🔒 `POST /garages`, 🛡️ `PUT/DELETE /garages/{id}` — public directory; anyone signed in adds, admins edit |
 | **Service records** | 🔒 `POST/GET /service-records/vehicle/{vehicle_id}` (paginated), 🔒 `GET/PUT/DELETE /service-records/{id}` |
 | **Receipts** | 🔒 `POST/GET /receipts/service-record/{id}`, 🔒 `GET /receipts/{id}/download-url`, 🔒 `DELETE /receipts/{id}` |
 | **Receipt scans (AI)** | 🔒 `POST /receipt-scans/vehicle/{vehicle_id}` (multipart), 🔒 `GET /receipt-scans/{id}`, 🔒 `POST /receipt-scans/{id}/service-record`, 🔒 `GET /receipt-scans/usage` |

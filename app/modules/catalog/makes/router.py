@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
+from app.modules.accounts.users.dependencies import AdminUser
 from app.modules.catalog.makes.repository import MakeRepository
 from app.modules.catalog.makes.schemas import (
     MakeCreate,
@@ -34,6 +35,7 @@ def get_make_service(
     summary="Create a make",
 )
 async def create_make(
+    admin: AdminUser,
     data: MakeCreate,
     service: MakeService = Depends(get_make_service),
 ):
@@ -69,6 +71,7 @@ async def get_make(
     summary="Update a make",
 )
 async def update_make(
+    admin: AdminUser,
     make_id: UUID,
     data: MakeUpdate,
     service: MakeService = Depends(get_make_service),
@@ -82,6 +85,7 @@ async def update_make(
     summary="Delete a make",
 )
 async def delete_make(
+    admin: AdminUser,
     make_id: UUID,
     service: MakeService = Depends(get_make_service),
 ):

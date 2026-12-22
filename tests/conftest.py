@@ -28,6 +28,7 @@ from app.db import models  # noqa: F401  — registers every table on Base
 from app.db.base import Base
 from app.db.database import get_db
 from app.main import app
+from app.modules.accounts.users.repository import UserRepository
 from app.shared.ai import (
     ReceiptExtraction,
     ReceiptLineItem,
@@ -216,12 +217,31 @@ async def client(
 
 
 @pytest.fixture
-async def make(client: AsyncClient) -> dict:
+async def admin_headers(
+        client: AsyncClient,
+        outbox: Outbox,
+        db: AsyncSession,
+) -> dict:
+    """Auth headers for a verified admin, who can edit the catalog."""
+
+    tokens = await register_verified(client, outbox, "admin@example.com")
+
+    repository = UserRepository(db)
+    admin = await repository.get_by_email("admin@example.com")
+    admin.is_admin = True
+    await repository.save(admin)
+
+    return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+@pytest.fixture
+async def make(client: AsyncClient, admin_headers: dict) -> dict:
     """A persisted make, for tests that need something to hang a model off."""
 
     response = await client.post(
         "/api/v1/makes",
         json={"name": "Toyota"},
+        headers=admin_headers,
     )
 
     return response.json()
@@ -231,20 +251,23 @@ async def make(client: AsyncClient) -> dict:
 async def vehicle_model(
         client: AsyncClient,
         make: dict,
+        admin_headers: dict,
 ) -> dict:
     response = await client.post(
         f"/api/v1/models/make/{make['id']}",
         json={"name": "Corolla"},
+        headers=admin_headers,
     )
 
     return response.json()
 
 
 @pytest.fixture
-async def garage(client: AsyncClient) -> dict:
+async def garage(client: AsyncClient, admin_headers: dict) -> dict:
     response = await client.post(
         "/api/v1/garages",
         json={"name": "Joe's Auto Shop"},
+        headers=admin_headers,
     )
 
     return response.json()
