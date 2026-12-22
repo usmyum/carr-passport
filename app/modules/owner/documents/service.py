@@ -121,8 +121,9 @@ class DocumentService:
 
         document = await self.get(document_id, user_id)
 
-        await self.storage.delete(document.file_key)
-
+        # The file is deleted by the worker once the row is gone
+        # (app/shared/file_cleanup.py), so a failed delete never leaves a
+        # row pointing at a missing file.
         await self.repository.delete(document)
 
     @staticmethod

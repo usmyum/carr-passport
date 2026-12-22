@@ -19,8 +19,10 @@ from app.modules.owner.documents.models import VehicleDocument
 from app.modules.owner.receipt_scans.models import ReceiptScan
 from app.modules.owner.reminders.models import Reminder
 from app.modules.owner.shares.models import VehicleShare
+from app.shared.file_cleanup import DeletedFile
 
 __all__ = [
+    "DeletedFile",
     "Garage",
     "Make",
     "MileageLog",

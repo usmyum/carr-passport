@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, new_id, utc_now
 from app.shared.due import DueStatus, due_status
+from app.shared.file_cleanup import delete_file_with_row
 
 
 class DocumentKind(StrEnum):
@@ -98,3 +99,7 @@ class VehicleDocument(Base, TimestampMixin):
             return None
 
         return due_status(utc_now().date(), due_on=self.expires_on)
+
+
+# The stored file goes when the row does (see app/shared/file_cleanup.py).
+delete_file_with_row(VehicleDocument.__table__)

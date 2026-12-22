@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, new_id
+from app.shared.file_cleanup import delete_file_with_row
 
 
 class ReceiptScan(Base, TimestampMixin):
@@ -45,9 +46,12 @@ class ReceiptScan(Base, TimestampMixin):
         index=True,
     )
 
-    file_key: Mapped[str] = mapped_column(
+    # Cleared when the scan is saved (the file becomes the receipt's), or
+    # when an unsaved scan's file is deleted after `UNUSED_SCAN_FILE_DAYS`.
+    # The row stays either way: it's the usage log.
+    file_key: Mapped[str | None] = mapped_column(
         String(500),
-        nullable=False,
+        nullable=True,
     )
 
     original_filename: Mapped[str] = mapped_column(
@@ -102,3 +106,7 @@ class ReceiptScan(Base, TimestampMixin):
         DateTime(timezone=True),
         nullable=True,
     )
+
+
+# The stored file goes when the row does (see app/shared/file_cleanup.py).
+delete_file_with_row(ReceiptScan.__table__)

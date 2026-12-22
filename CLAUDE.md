@@ -96,6 +96,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
 | `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). Counts in Redis when `REDIS_URL` is set, in memory otherwise; fails open if Redis is down. |
 | `redis.py` | `get_redis()` — the API's one Redis pool. |
+| `file_cleanup.py` | `DeletedFile` queue + `delete_file_with_row(table)`: a trigger queues a row's file key when the row is deleted (cascades too); the `purge_deleted_files` job deletes the file. |
 
 ### Error response shape
 Every error, from any endpoint, comes back as:
@@ -136,6 +137,9 @@ Validation errors add `"details": [{"field": "year", "message": "..."}]`.
 ## What NOT to do
 - Don't store uploaded files in Postgres — always through the storage abstraction in
   `app/shared/storage.py`.
+- Don't call `storage.delete()` when deleting a row. A new table holding a file key
+  calls `delete_file_with_row(Model.__table__)` and its migration creates the same
+  trigger; the worker deletes the file once the row is really gone.
 - Don't add business logic to `router.py` "just this once."
 - Don't skip Alembic migrations by hand-editing the DB schema.
 - Don't auto-accept large multi-file generations without showing a plan first — this is a
