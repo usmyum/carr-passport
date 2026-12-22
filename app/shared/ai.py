@@ -1,4 +1,4 @@
-"""Reading receipts and vehicle documents with AI.
+"""AI: reading receipts and vehicle documents, and summarising a history.
 
 Same shape as `storage.py` and `email.py`: services depend on the
 `ReceiptReader` ABC, `get_receipt_reader()` hands out the real one, and
@@ -12,6 +12,7 @@ judging whether they make sense, is the caller's job, not the model's.
 import asyncio
 import base64
 import io
+import json
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -107,9 +108,9 @@ class ReceiptReader(ABC):
         """Extract a receipt. Raises `AiException` if the model can't."""
 
 
-class ClaudeFileReader:
-    """One Claude call that reads a file (photo or PDF) into a schema.
-    The receipt and document readers differ only in prompt and schema."""
+class ClaudeBase:
+    """One structured Claude call: messages in, a filled-in schema out,
+    with errors turned into `AiException` and tokens recorded."""
 
     def __init__(self, api_key: str, model: str):
         self.model_name = model
@@ -118,6 +119,55 @@ class ClaudeFileReader:
             timeout=60,
             max_retries=2,
         )
+
+    async def _parse[T: BaseModel](
+        self,
+        *,
+        system: str,
+        content: list[dict],
+        schema: type[T],
+        unavailable: str,
+        no_output: str,
+        max_tokens: int = 2048,
+    ) -> AiResult[T]:
+        """`unavailable` and `no_output` are the user-facing messages when
+        the API fails and when the model gives nothing usable."""
+
+        try:
+            response = await self.client.messages.parse(
+                model=self.model_name,
+                max_tokens=max_tokens,
+                system=system,
+                messages=[{"role": "user", "content": content}],
+                output_format=schema,
+            )
+        except anthropic.APIError as exc:
+            logger.warning("AI call failed (%s): %s", schema.__name__, exc)
+            raise AiException(unavailable) from exc
+
+        output = response.parsed_output
+
+        if output is None:
+            logger.warning(
+                "AI call gave no output (%s, stop_reason=%s)",
+                schema.__name__,
+                response.stop_reason,
+            )
+            raise AiException(no_output)
+
+        return AiResult(
+            output=output,
+            usage=AiCallUsage(
+                model=self.model_name,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+            ),
+        )
+
+
+class ClaudeFileReader(ClaudeBase):
+    """Reads a file (photo or PDF) into a schema. The receipt and document
+    readers differ only in prompt and schema."""
 
     async def _extract[T: BaseModel](
         self,
@@ -129,7 +179,6 @@ class ClaudeFileReader:
         schema: type[T],
         what: str,
     ) -> AiResult[T]:
-        """`what` names the file in errors: "receipt", "document"."""
 
         source_block = await asyncio.to_thread(
             build_source_block,
@@ -137,45 +186,12 @@ class ClaudeFileReader:
             content_type,
         )
 
-        try:
-            response = await self.client.messages.parse(
-                model=self.model_name,
-                max_tokens=2048,
-                system=system,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            source_block,
-                            {"type": "text", "text": instruction},
-                        ],
-                    }
-                ],
-                output_format=schema,
-            )
-        except anthropic.APIError as exc:
-            logger.warning("Reading a %s failed: %s", what, exc)
-            raise AiException(
-                f"Couldn't read the {what} right now. Try again in a minute."
-            ) from exc
-
-        output = response.parsed_output
-
-        if output is None:
-            logger.warning(
-                "Reading a %s gave no output (stop_reason=%s)",
-                what,
-                response.stop_reason,
-            )
-            raise AiException(f"Couldn't read this {what}. Try a clearer photo.")
-
-        return AiResult(
-            output=output,
-            usage=AiCallUsage(
-                model=self.model_name,
-                input_tokens=response.usage.input_tokens,
-                output_tokens=response.usage.output_tokens,
-            ),
+        return await self._parse(
+            system=system,
+            content=[source_block, {"type": "text", "text": instruction}],
+            schema=schema,
+            unavailable=f"Couldn't read the {what} right now. Try again in a minute.",
+            no_output=f"Couldn't read this {what}. Try a clearer photo.",
         )
 
 
@@ -265,6 +281,55 @@ class ClaudeDocumentReader(ClaudeFileReader, DocumentReader):
         )
 
 
+# ---- history summaries -------------------------------------------------------
+
+class HistorySummaryOutput(BaseModel):
+    summary: str = Field(description="3 to 5 sentences of plain prose")
+
+
+SUMMARY_SYSTEM_PROMPT = """\
+You write a short summary of a used vehicle's service history for someone
+thinking of buying it. You get the records and some checks worked out from
+them. Use only those facts: never guess at the vehicle's condition, value
+or anything not in the data, and don't give advice to buy or not buy.
+Be neutral, not promotional. Mention every item in `flags`, plainly.
+Write 3 to 5 sentences of prose, no lists or headings, in the requested
+language."""
+
+
+class HistorySummarizer(ABC):
+
+    model_name: str
+
+    @abstractmethod
+    async def summarize(self, facts: dict, language: str) -> AiResult[str]:
+        """Write the buyer's summary of `facts`. Raises `AiException`."""
+
+
+class ClaudeHistorySummarizer(ClaudeBase, HistorySummarizer):
+
+    async def summarize(self, facts: dict, language: str) -> AiResult[str]:
+
+        result = await self._parse(
+            system=SUMMARY_SYSTEM_PROMPT,
+            content=[
+                {
+                    "type": "text",
+                    "text": (
+                        f"Language: {language}\n\n"
+                        f"History:\n{json.dumps(facts, default=str, indent=1)}"
+                    ),
+                }
+            ],
+            schema=HistorySummaryOutput,
+            unavailable="Couldn't write the summary right now. Try again in a minute.",
+            no_output="Couldn't write a summary for this history.",
+            max_tokens=1024,
+        )
+
+        return AiResult(output=result.output.summary.strip(), usage=result.usage)
+
+
 def build_source_block(content: bytes, content_type: str) -> dict:
     """The message block for one file: PDFs as documents, images as
     (converted, scaled-down) images. CPU-bound — run it in a thread."""
@@ -331,6 +396,19 @@ def _ensure_key(feature: str) -> None:
         raise ServiceUnavailableException(
             f"{feature} isn't set up on this server (no ANTHROPIC_API_KEY)"
         )
+
+
+@lru_cache
+def _build_summarizer(api_key: str, model: str) -> HistorySummarizer:
+    return ClaudeHistorySummarizer(api_key=api_key, model=model)
+
+
+def get_history_summarizer() -> HistorySummarizer:
+    """FastAPI dependency. One client per process."""
+
+    _ensure_key("History summaries")
+
+    return _build_summarizer(settings.anthropic_api_key, settings.ai_model)
 
 
 def get_receipt_reader() -> ReceiptReader:

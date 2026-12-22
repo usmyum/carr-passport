@@ -91,7 +91,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `storage.py` | `Storage` ABC + `S3Storage`. All uploads go through `get_storage()`; `ensure_upload_allowed()` checks type and size. |
 | `slug.py` | `generate_slug()` |
 | `email.py` | `EmailSender` ABC + `SmtpEmailSender`. All email goes through `get_email_sender()`. |
-| `ai.py` | `ReceiptReader` / `DocumentReader` ABCs; their Claude versions share `ClaudeFileReader._extract()` (file → schema, errors, tokens). All AI calls go through `get_receipt_reader()` / `get_document_reader()`; tests override them with fakes. Readers return `AiResult(output, usage)`: a feature calls `AiAllowanceService.ensure_available()` before the AI and `record()` after, so every call is counted and costed. |
+| `ai.py` | `ReceiptReader` / `DocumentReader` / `HistorySummarizer` ABCs. Their Claude versions share `ClaudeBase._parse()` (schema output, errors, tokens); file readers add `ClaudeFileReader._extract()`. Everything goes through a `get_*()` dependency; tests override them with fakes. Readers return `AiResult(output, usage)`: a feature calls `AiAllowanceService.ensure_available()` before the AI and `record()` after, so every call is counted and costed. |
 | `due.py` | `due_status()` → `overdue` / `due_soon` / `ok`. Used by documents, reminders, dashboard. |
 | `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `format_distance()`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
 | `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). Counts in Redis when `REDIS_URL` is set, in memory otherwise; fails open if Redis is down. |

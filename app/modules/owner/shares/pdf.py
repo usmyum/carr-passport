@@ -74,7 +74,13 @@ def render_history_pdf(history: PublicHistory) -> bytes:
         ("Registration", _registration(vehicle)),
         ("Current mileage", _km(vehicle.current_mileage)),
         ("Owners", vehicle.owner_count),
-        ("Service records", len(history.service_records)),
+        (
+            "Service records",
+            f"{history.checks.record_count} "
+            f"({history.checks.records_with_receipts} with receipts, "
+            f"{history.checks.records_with_garage} from a named garage)",
+        ),
+        ("Average per year", _km(history.checks.average_km_per_year)),
         (
             "Total spent on recorded work",
             ", ".join(_money(t.amount, t.currency) for t in history.total_spend) or "-",
@@ -83,6 +89,26 @@ def render_history_pdf(history: PublicHistory) -> bytes:
     ):
         pdf.cell(55, 6, _text(label))
         pdf.cell(0, 6, _text(value), new_x="LMARGIN", new_y="NEXT")
+
+    if history.summary:
+        pdf.ln(4)
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.cell(0, 8, "Summary", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.multi_cell(0, 5, _text(history.summary.text), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "I", 8)
+        pdf.multi_cell(0, 4, _text(history.summary.note), new_x="LMARGIN", new_y="NEXT")
+
+    checks = history.checks
+
+    if checks.flags:
+        pdf.ln(4)
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.cell(0, 8, "Worth asking about", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+
+        for flag in checks.flags:
+            pdf.multi_cell(0, 5, _text(f"- {flag}"), new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(4)
     pdf.set_font("Helvetica", "B", 13)

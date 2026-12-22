@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
+from app.modules.accounts.ai_usage.dependencies import get_ai_allowance_service
+from app.modules.accounts.ai_usage.service import AiAllowanceService
 from app.modules.accounts.users.dependencies import CurrentUser
 from app.modules.history.mileage_logs.repository import MileageLogRepository
 from app.modules.history.ownerships.dependencies import get_ownership_service
@@ -12,6 +14,7 @@ from app.modules.history.vehicles.repository import VehicleRepository
 from app.modules.owner.shares.repository import HistoryRepository, ShareRepository
 from app.modules.owner.shares.schemas import PublicHistory, ShareCreate, ShareResponse
 from app.modules.owner.shares.service import ShareService
+from app.shared.ai import HistorySummarizer, get_history_summarizer
 from app.shared.rate_limit import rate_limit
 
 router = APIRouter(
@@ -31,6 +34,7 @@ public_router = APIRouter(
 def get_share_service(
     db: AsyncSession = Depends(get_db),
     ownership_service: OwnershipService = Depends(get_ownership_service),
+    allowance_service: AiAllowanceService = Depends(get_ai_allowance_service),
 ) -> ShareService:
 
     return ShareService(
@@ -39,6 +43,7 @@ def get_share_service(
         vehicle_repository=VehicleRepository(db),
         mileage_log_repository=MileageLogRepository(db),
         ownership_service=ownership_service,
+        allowance_service=allowance_service,
     )
 
 
@@ -89,6 +94,38 @@ async def revoke_share(
     service: ShareService = Depends(get_share_service),
 ):
     await service.revoke(share_id, user_id=current_user.id)
+
+
+@router.post(
+    "/{share_id}/summary",
+    response_model=ShareResponse,
+    summary="Have AI write a summary of the history for this link",
+    description="Uses one AI action. Written in your `locale`, from the same "
+    "records and checks the buyer sees. Calling again rewrites it; it can be "
+    "removed but not edited.",
+)
+async def summarize_share(
+    share_id: UUID,
+    current_user: CurrentUser,
+    service: ShareService = Depends(get_share_service),
+    summarizer: HistorySummarizer = Depends(get_history_summarizer),
+):
+    share = await service.summarize(share_id, current_user, summarizer)
+
+    return ShareResponse.build(share)
+
+
+@router.delete(
+    "/{share_id}/summary",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove the AI summary from this link",
+)
+async def remove_share_summary(
+    share_id: UUID,
+    current_user: CurrentUser,
+    service: ShareService = Depends(get_share_service),
+):
+    await service.remove_summary(share_id, user_id=current_user.id)
 
 
 @public_router.get(

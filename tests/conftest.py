@@ -34,10 +34,12 @@ from app.shared.ai import (
     AiResult,
     DocumentExtraction,
     DocumentReader,
+    HistorySummarizer,
     ReceiptExtraction,
     ReceiptLineItem,
     ReceiptReader,
     get_document_reader,
+    get_history_summarizer,
     get_receipt_reader,
 )
 from app.shared.email import Email, EmailSender, get_email_sender
@@ -50,6 +52,11 @@ from app.shared.payments import (
 )
 from app.shared.rate_limit import MemoryRateLimitStore, get_rate_limit_store
 from app.shared.storage import S3Storage, get_storage
+
+# Hundreds of passwords are hashed per run; at production cost (12 rounds)
+# that's most of the suite's time, and it swings with how busy the machine
+# is. Hashes made at 4 rounds still verify the same way.
+settings.bcrypt_rounds = 4
 
 TEST_DATABASE_URL = (
         settings.test_database_url
@@ -210,6 +217,28 @@ def document_reader() -> FakeDocumentReader:
     return FakeDocumentReader()
 
 
+class FakeHistorySummarizer(HistorySummarizer):
+    """Stands in for Claude; remembers what it was told."""
+
+    model_name = "fake-writer"
+
+    def __init__(self):
+        self.calls: list[tuple[dict, str]] = []
+
+    async def summarize(self, facts: dict, language: str) -> AiResult[str]:
+        self.calls.append((facts, language))
+
+        return AiResult(
+            output=f"A summary of {facts['checks']['record_count']} records.",
+            usage=AiCallUsage(model=self.model_name, input_tokens=900, output_tokens=120),
+        )
+
+
+@pytest.fixture
+def history_summarizer() -> FakeHistorySummarizer:
+    return FakeHistorySummarizer()
+
+
 class FakePaymentProvider(PaymentProvider):
     """Stands in for Stripe. Tests put subscriptions in `subscriptions`
     and post webhook events signed with `FakePaymentProvider.SIGNATURE`."""
@@ -257,6 +286,7 @@ async def client(
         outbox: Outbox,
         receipt_reader: FakeReceiptReader,
         document_reader: FakeDocumentReader,
+        history_summarizer: FakeHistorySummarizer,
         payment_provider: FakePaymentProvider,
         storage: S3Storage,
 ) -> AsyncGenerator[AsyncClient]:
@@ -269,6 +299,7 @@ async def client(
     app.dependency_overrides[get_email_sender] = lambda: outbox
     app.dependency_overrides[get_receipt_reader] = lambda: receipt_reader
     app.dependency_overrides[get_document_reader] = lambda: document_reader
+    app.dependency_overrides[get_history_summarizer] = lambda: history_summarizer
     app.dependency_overrides[get_payment_provider] = lambda: payment_provider
     app.dependency_overrides[get_storage] = lambda: storage
 
