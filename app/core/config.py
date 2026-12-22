@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
 
+    # Redis: shared rate-limit counters and the background-job queue.
+    # Without it rate limits are per-process and the worker can't run.
+    redis_url: str | None = None
+
     # Object storage (MinIO locally, S3-compatible in production)
     s3_endpoint_url: str | None = None
 

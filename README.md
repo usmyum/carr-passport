@@ -15,7 +15,8 @@ understandable architecture over clever abstraction. See
 - **Alembic** for migrations
 - **JWT** auth (access + refresh tokens), **bcrypt** password hashing
 - **MinIO** locally / **S3-compatible** storage in prod, for receipt files
-- **Docker Compose** for local dev (API + Postgres + MinIO + Mailpit)
+- **Redis** + **arq** for shared rate limits and background jobs
+- **Docker Compose** for local dev (API + worker + Postgres + Redis + MinIO + Mailpit)
 - **pytest** + **httpx** for tests, run against a real Postgres + MinIO — no mocking
 
 ## Architecture
@@ -71,6 +72,7 @@ Every error, from any endpoint, comes back the same shape:
 
 ```
 app/
+  worker.py                  # background-job schedule (the `worker` service)
   core/config.py            # Settings (env-driven)
   db/                        # engine/session, declarative Base, the model registry
   api/routers.py             # which routes each app (audience) gets
@@ -105,7 +107,7 @@ scripts/make_admin.py          # grant/revoke admin rights (no API for it)
 
 ```bash
 cp .env.example .env          # adjust secrets if you care; local defaults work as-is
-docker compose up -d          # Postgres + MinIO + API
+docker compose up -d          # Postgres + Redis + MinIO + Mailpit + API + worker
 docker compose exec api alembic upgrade head
 ```
 
@@ -159,6 +161,20 @@ below). There's deliberately no API to become one:
 ```bash
 docker compose exec api python -m scripts.make_admin someone@example.com
 docker compose exec api python -m scripts.make_admin someone@example.com --revoke
+```
+
+### Background jobs
+
+The `worker` service runs scheduled housekeeping (`app/worker.py`, using
+[arq](https://arq-docs.helpmanual.io/) on Redis). It reloads on code
+changes, like the API.
+
+| Job | When | What |
+|---|---|---|
+| `purge_expired_tokens` | daily 03:00 UTC | deletes refresh tokens and emailed-link tokens past their expiry |
+
+```bash
+docker compose logs -f worker
 ```
 
 ### Run the tests
@@ -224,8 +240,9 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 - Emailed tokens and refresh tokens are stored as hashes / IDs, never in a
   form that could be replayed from a database leak.
 - **Rate limits** (per IP) on register, login, refresh, verification and
-  password-reset endpoints → `429 rate_limited`. In-memory: fine for one API
-  process; several processes would need Redis behind `app/shared/rate_limit.py`.
+  password-reset endpoints → `429 rate_limited`. Counted in Redis, so every
+  API process and server shares them. If Redis is down, requests are allowed
+  (and the outage is logged) rather than locking everyone out.
 - **Logging:** one line per request with method, path, status and duration.
   Every response has an `X-Request-ID` header, and every log line carries it.
   Readable text locally, JSON lines elsewhere (`APP_ENV` ≠ `local`).
