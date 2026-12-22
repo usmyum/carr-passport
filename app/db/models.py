@@ -16,6 +16,7 @@ from app.modules.history.receipts.models import Receipt
 from app.modules.history.service_records.models import ServiceRecord
 from app.modules.history.vehicles.models import Vehicle
 from app.modules.owner.documents.models import VehicleDocument
+from app.modules.owner.notifications.models import DueNotification
 from app.modules.owner.receipt_scans.models import ReceiptScan
 from app.modules.owner.reminders.models import Reminder
 from app.modules.owner.shares.models import VehicleShare
@@ -23,6 +24,7 @@ from app.shared.file_cleanup import DeletedFile
 
 __all__ = [
     "DeletedFile",
+    "DueNotification",
     "Garage",
     "Make",
     "MileageLog",

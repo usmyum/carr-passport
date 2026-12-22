@@ -71,6 +71,11 @@ class UserUpdate(BaseModel):
         description="How the app shows distances. The API itself is always km.",
     )
 
+    email_reminders: bool | None = Field(
+        default=None,
+        description="Email me when a reminder or document is coming due",
+    )
+
 
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -89,6 +94,7 @@ class UserResponse(BaseModel):
     timezone: str
     currency: str | None
     distance_unit: DistanceUnit
+    email_reminders: bool
 
     created_at: datetime
     updated_at: datetime

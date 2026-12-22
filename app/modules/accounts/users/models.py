@@ -95,6 +95,15 @@ class User(Base, TimestampMixin):
         server_default=DistanceUnit.KM,
     )
 
+    # Emails about reminders and documents coming due. On by default;
+    # nothing else (account emails aside) is ever sent.
+    email_reminders: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
+
     @property
     def is_email_verified(self) -> bool:
         return self.email_verified_at is not None

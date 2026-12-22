@@ -1,6 +1,11 @@
 from decimal import Decimal
 
-from app.shared.i18n import Money, normalise_locale, totals_by_currency
+from app.shared.i18n import (
+    Money,
+    format_distance,
+    normalise_locale,
+    totals_by_currency,
+)
 
 
 def test_normalise_locale():
@@ -26,3 +31,8 @@ def test_totals_by_currency():
     ]
 
     assert totals_by_currency([]) == []
+
+
+def test_format_distance():
+    assert format_distance(12_000, "km") == "12,000 km"
+    assert format_distance(16_093, "mi") == "10,000 mi"

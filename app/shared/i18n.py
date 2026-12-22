@@ -131,3 +131,16 @@ def totals_by_currency(costs: Iterable[tuple[str, Decimal]]) -> list[Money]:
         Money(currency=currency, amount=totals[currency])
         for currency in sorted(totals)
     ]
+
+
+KM_PER_MILE = 1.609344
+
+
+def format_distance(km: int, unit: DistanceUnit | str) -> str:
+    """A stored km value for people to read, in their unit: "12,000 km",
+    "7,456 mi". Display only — never convert a value that gets saved."""
+
+    if unit == DistanceUnit.MI:
+        return f"{round(km / KM_PER_MILE):,} mi"
+
+    return f"{km:,} km"
