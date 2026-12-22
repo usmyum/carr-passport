@@ -21,10 +21,14 @@ from app.core.logging import configure_logging, request_id_var
 from app.db import models  # noqa: F401  — registers every table
 from app.db.database import AsyncSessionLocal
 from app.modules.accounts.users import jobs as user_jobs
+from app.modules.owner.receipt_scans import jobs as receipt_scan_jobs
+from app.shared import file_cleanup
 
 logger = logging.getLogger(__name__)
 
 Job = Callable[[AsyncSession], Awaitable[None]]
+
+EVERY_5_MINUTES = set(range(0, 60, 5))
 
 
 def scheduled(job: Job, **when) -> CronJob:
@@ -54,5 +58,11 @@ class WorkerSettings:
     on_startup = startup
 
     cron_jobs = [
+        scheduled(file_cleanup.purge_deleted_files, minute=EVERY_5_MINUTES),
         scheduled(user_jobs.purge_expired_tokens, hour={3}, minute={0}),
+        scheduled(
+            receipt_scan_jobs.release_unused_scan_files,
+            hour={3},
+            minute={15},
+        ),
     ]

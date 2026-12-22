@@ -22,13 +22,14 @@ services:
         condition: service_healthy
 
   # Background jobs (app/worker.py): same image and code as the API, a
-  # different command. --watch restarts it when the code changes.
+  # different command. watchfiles restarts it when the code changes (arq's
+  # own --watch reloads without re-importing, so it misses new jobs).
   worker:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: car-passport-worker
-    command: arq app.worker.WorkerSettings --watch app
+    command: watchfiles --filter python "arq app.worker.WorkerSettings" app
     volumes:
       - .:/app
     env_file:

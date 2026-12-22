@@ -5,6 +5,7 @@ from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, new_id
+from app.shared.file_cleanup import delete_file_with_row
 
 if TYPE_CHECKING:
     from app.modules.history.service_records.models import ServiceRecord
@@ -51,3 +52,7 @@ class Receipt(Base, TimestampMixin):
     service_record: Mapped["ServiceRecord"] = relationship(
         "ServiceRecord",
     )
+
+
+# The stored file goes when the row does (see app/shared/file_cleanup.py).
+delete_file_with_row(Receipt.__table__)

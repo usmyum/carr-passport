@@ -101,6 +101,7 @@ alembic/versions/             # migrations
 tests/<area>/<domain>/         # mirrors app/modules
 scripts/seed.py                # demo data generator (see below)
 scripts/make_admin.py          # grant/revoke admin rights (no API for it)
+scripts/find_orphaned_files.py # stored files no row uses (report, or --queue to delete)
 ```
 
 ## Getting started
@@ -171,10 +172,24 @@ changes, like the API.
 
 | Job | When | What |
 |---|---|---|
+| `purge_deleted_files` | every 5 min | deletes stored files whose rows are gone (see below) |
 | `purge_expired_tokens` | daily 03:00 UTC | deletes refresh tokens and emailed-link tokens past their expiry |
+| `release_unused_scan_files` | daily 03:15 UTC | deletes the photo of a receipt scan never saved as a record after 30 days (the scan row stays: it's the usage log) |
 
 ```bash
 docker compose logs -f worker
+```
+
+**Stored files follow their rows.** Receipts, documents and scans can be
+deleted directly or disappear with a vehicle or account (database cascades
+the app never sees). A Postgres trigger on each of those tables queues the
+file's key in `deleted_files` in the same transaction, and
+`purge_deleted_files` deletes it from storage, unless another row still uses
+the same key. Files orphaned before this existed:
+
+```bash
+docker compose exec api python -m scripts.find_orphaned_files          # report
+docker compose exec api python -m scripts.find_orphaned_files --queue  # delete
 ```
 
 ### Run the tests
@@ -184,7 +199,8 @@ docker compose exec api python -m pytest
 ```
 
 Tests run against a real Postgres (`car_passport_test`, created automatically
-on first `docker compose up`) and real MinIO — no mocked DB or storage layer.
+on first `docker compose up`) and real MinIO, in a `car-passport-test` bucket
+that's emptied after the run — no mocked DB or storage layer.
 
 ### Lint
 

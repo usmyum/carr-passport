@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from app.db.base import utc_now
@@ -22,6 +22,10 @@ from app.shared.exceptions import (
 )
 from app.shared.i18n import is_currency
 from app.shared.storage import Storage, build_object_key, ensure_upload_allowed
+
+# An unsaved scan's photo is kept this long, then deleted. Saving it as a
+# record after that means scanning again.
+UNUSED_SCAN_FILE_DAYS = 30
 
 
 def month_start(now: datetime) -> datetime:
@@ -136,6 +140,12 @@ class ReceiptScanService:
         if scan.used_at is not None:
             raise ConflictException("This scan has already been saved as a record")
 
+        if scan.file_key is None:
+            raise ConflictException(
+                f"Unsaved scans are kept for {UNUSED_SCAN_FILE_DAYS} days and "
+                "this one has expired. Scan the receipt again."
+            )
+
         # Runs every normal check: current owner, garage exists, odometer
         # consistent with the history.
         record = await self.service_record_service.create(
@@ -155,9 +165,18 @@ class ReceiptScanService:
 
         scan.used_at = utc_now()
         scan.service_record_id = record.id
+        # The file is the receipt's now: deleting the receipt deletes it.
+        scan.file_key = None
         await self.repository.save(scan)
 
         return record
+
+    async def release_unused_files(self) -> int:
+        """Delete the photos of scans nobody saved (a background job)."""
+
+        return await self.repository.release_unused_files(
+            utc_now() - timedelta(days=UNUSED_SCAN_FILE_DAYS)
+        )
 
     async def usage(self, user: User) -> tuple[int, int | None, datetime]:
         """(scans this month, limit or None for unlimited, when it resets)."""

@@ -114,8 +114,9 @@ class ReceiptService:
             user_id,
         )
 
-        await self.storage.delete(receipt.file_key)
-
+        # The file is deleted by the worker once the row is gone
+        # (app/shared/file_cleanup.py), so a failed delete never leaves a
+        # row pointing at a missing file.
         await self.repository.delete(receipt)
 
     async def _get_receipt(self, receipt_id: UUID) -> Receipt:

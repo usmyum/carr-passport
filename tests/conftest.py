@@ -13,7 +13,7 @@ an existing one, create it by hand:
 
 import json
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Generator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -44,6 +44,7 @@ from app.shared.payments import (
     get_payment_provider,
 )
 from app.shared.rate_limit import MemoryRateLimitStore, get_rate_limit_store
+from app.shared.storage import S3Storage, get_storage
 
 TEST_DATABASE_URL = (
         settings.test_database_url
@@ -54,6 +55,30 @@ TEST_DATABASE_URL = (
 @pytest.fixture(scope="session")
 def anyio_backend() -> str:
     return "asyncio"
+
+
+@pytest.fixture(scope="session")
+def storage() -> Generator[S3Storage]:
+    """A bucket of the tests' own, emptied afterwards. The test database is
+    wiped between tests, so files left in the dev bucket would be orphans."""
+
+    storage = S3Storage(
+        bucket=f"{settings.s3_bucket}-test",
+        endpoint_url=settings.s3_endpoint_url,
+        access_key=settings.s3_access_key,
+        secret_key=settings.s3_secret_key,
+        region=settings.s3_region,
+    )
+    storage.ensure_bucket()
+
+    yield storage
+
+    pages = storage.client.get_paginator("list_objects_v2").paginate(
+        Bucket=storage.bucket,
+    )
+    for page in pages:
+        for obj in page.get("Contents", []):
+            storage.client.delete_object(Bucket=storage.bucket, Key=obj["Key"])
 
 
 @pytest.fixture
@@ -189,6 +214,7 @@ async def client(
         outbox: Outbox,
         receipt_reader: FakeReceiptReader,
         payment_provider: FakePaymentProvider,
+        storage: S3Storage,
 ) -> AsyncGenerator[AsyncClient]:
     """An HTTP client wired to the app, sharing the test's session."""
 
@@ -199,6 +225,7 @@ async def client(
     app.dependency_overrides[get_email_sender] = lambda: outbox
     app.dependency_overrides[get_receipt_reader] = lambda: receipt_reader
     app.dependency_overrides[get_payment_provider] = lambda: payment_provider
+    app.dependency_overrides[get_storage] = lambda: storage
 
     # Fresh counters per test (all requests share one IP), and never the
     # real Redis: tests mustn't share state through it.
