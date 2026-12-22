@@ -9,3 +9,7 @@ venv/
 
 .pytest_cache/
 .DS_Store
+
+# Receipt evals: real receipts hold personal data (see evals/receipts/README.md)
+evals/receipts/cases/
+evals/receipts/results/
