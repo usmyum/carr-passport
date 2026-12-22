@@ -105,6 +105,8 @@ scripts/seed.py                # demo data generator (see below)
 scripts/make_admin.py          # grant/revoke admin rights (no API for it)
 scripts/find_orphaned_files.py # stored files no row uses (report, or --queue to delete)
 scripts/ai_usage_report.py     # AI calls, tokens (and cost) per month
+scripts/eval_receipts.py       # receipt-reading accuracy (calls the real model)
+evals/receipts/                # eval cases (git-ignored) + how to add them
 ```
 
 ## Getting started
@@ -347,6 +349,10 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   quota_exceeded`, checked *before* calling the AI; a failed call doesn't
   count. `GET /ai/usage` shows it (`GET /receipt-scans/usage` still works,
   deprecated).
+- **How accurate it is:** `python -m scripts.eval_receipts` runs the real
+  reader over receipts with known answers and scores each field
+  (`--synthetic 10` generates some to start with). Real receipts stay out of
+  git; see [evals/receipts/README.md](evals/receipts/README.md).
 - **What it costs:** `python -m scripts.ai_usage_report` lists calls and
   tokens per month, feature and model, with the cost once
   `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` are set.
