@@ -94,6 +94,7 @@ app/
       documents/             # insurance, registration, ... with expiry
       reminders/             # due by date and/or mileage
       dashboard/             # what's due, spend, each car at a glance
+      notifications/         # emails about what's coming due
       shares/                # public history link + PDF
       receipt_scans/         # AI receipt reading (Pro)
   shared/                    # cross-domain infrastructure (see above)
@@ -172,6 +173,7 @@ changes, like the API.
 
 | Job | When | What |
 |---|---|---|
+| `send_due_emails` | hourly | emails users for whom it's 8am about reminders/documents newly due |
 | `purge_deleted_files` | every 5 min | deletes stored files whose rows are gone (see below) |
 | `purge_expired_tokens` | daily 03:00 UTC | deletes refresh tokens and emailed-link tokens past their expiry |
 | `release_unused_scan_files` | daily 03:15 UTC | deletes the photo of a receipt scan never saved as a record after 30 days (the scan row stays: it's the usage log) |
@@ -225,7 +227,7 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 | Domain | Routes |
 |---|---|
 | **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` (rotates), `POST /auth/logout`, `POST /auth/verify-email`, 🔒 `POST /auth/resend-verification`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
-| **Users** | 🔒 `GET /users/me`, 🔒 `PATCH /users/me` (country, locale, time zone, currency, distance unit) |
+| **Users** | 🔒 `GET /users/me`, 🔒 `PATCH /users/me` (country, locale, time zone, currency, distance unit, reminder emails) |
 | **Makes** | `GET /makes`, `GET /makes/{id}`, 🛡️ `POST /makes`, 🛡️ `PUT/DELETE /makes/{id}` — public catalog, admins edit |
 | **Vehicle models** | `GET /models?make_id=`, `GET /models/{id}`, 🛡️ `POST /models/make/{make_id}`, 🛡️ `PUT/DELETE /models/{id}` — public catalog, admins edit |
 | **Vehicles** | 🔒 `POST/GET /vehicles` (paginated, `?include_past=true` adds cars you sold), 🔒 `GET/PUT/DELETE /vehicles/{id}` |
@@ -296,6 +298,11 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   an optional repeat (`repeat_months` / `repeat_km`). Completing a repeating
   one schedules the next from the day and mileage it was done. Private to the
   current owner.
+- **Due emails:** around 8am in the owner's own time zone, one email listing
+  reminders and documents that have just become due soon or overdue (the same
+  list as the dashboard), with distances in their unit. Each item is emailed
+  once per status, and again if its due date or mileage changes. Verified
+  addresses only; `email_reminders: false` turns them off.
 - **IDs are UUIDv7** everywhere (`"id": "01a020c2-f4be-7952-…"`): nothing to
   count or guess in a URL, and still time-ordered so indexes stay fast. A
   non-UUID id in a path is a 422.

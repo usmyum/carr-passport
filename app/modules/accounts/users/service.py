@@ -176,9 +176,9 @@ class UserService:
 
         updates = data.model_dump(exclude_unset=True)
 
-        # These two always have a value; null would mean "unknown", which
-        # they never are.
-        for field in ("timezone", "distance_unit"):
+        # These always have a value; null would mean "unknown", which they
+        # never are.
+        for field in ("timezone", "distance_unit", "email_reminders"):
             if field in updates and updates[field] is None:
                 raise ValidationException(f"{field} cannot be empty")
 

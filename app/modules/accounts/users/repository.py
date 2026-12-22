@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, extract, func, select, update
 
 from app.modules.accounts.users.models import OneTimeToken, RefreshToken, User
 from app.shared.repository import BaseRepository
@@ -12,6 +12,24 @@ class UserRepository(BaseRepository[User]):
 
     async def get_by_email(self, email: str) -> User | None:
         return await self.find_one(User.email == email)
+
+    async def list_for_reminder_emails(self, local_hour: int) -> list[User]:
+        """Verified users who want reminder emails and for whom it's now
+        `local_hour` o'clock, in their own time zone."""
+
+        local_now = func.timezone(User.timezone, func.now())
+
+        result = await self.db.scalars(
+            select(User)
+            .where(
+                User.email_reminders.is_(True),
+                User.email_verified_at.is_not(None),
+                extract("hour", local_now) == local_hour,
+            )
+            .order_by(User.id)
+        )
+
+        return list(result.all())
 
 
 class RefreshTokenRepository(BaseRepository[RefreshToken]):

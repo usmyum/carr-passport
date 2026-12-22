@@ -48,7 +48,7 @@ Domains are grouped by which product they belong to:
 | `accounts` | users, billing | Who you are, what you pay. Every app uses it. |
 | `catalog` | makes, vehicle_models | Reference data. |
 | `history` | vehicles, ownerships, service_records, receipts, mileage_logs, garages | The passport itself — the core every app shares. |
-| `owner` | documents, reminders, dashboard, shares, receipt_scans | Consumer-app features. |
+| `owner` | documents, reminders, dashboard, notifications, shares, receipt_scans | Consumer-app features. |
 | `business` | *(next: the garage app)* | Garage-app features. |
 
 **Areas only import downward:** `owner` / `business` → `history` → `catalog` → `accounts`.
@@ -93,7 +93,7 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `email.py` | `EmailSender` ABC + `SmtpEmailSender`. All email goes through `get_email_sender()`. |
 | `ai.py` | `ReceiptReader` ABC + `ClaudeReceiptReader`. All AI calls go through `get_receipt_reader()`; tests override it with a fake. |
 | `due.py` | `due_status()` → `overdue` / `due_soon` / `ok`. Used by documents, reminders, dashboard. |
-| `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
+| `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `format_distance()`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
 | `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). Counts in Redis when `REDIS_URL` is set, in memory otherwise; fails open if Redis is down. |
 | `redis.py` | `get_redis()` — the API's one Redis pool. |
 | `file_cleanup.py` | `DeletedFile` queue + `delete_file_with_row(table)`: a trigger queues a row's file key when the row is deleted (cascades too); the `purge_deleted_files` job deletes the file. |
