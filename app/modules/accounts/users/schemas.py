@@ -82,6 +82,8 @@ class UserResponse(BaseModel):
 
     plan: Literal["free", "pro"]
 
+    is_admin: bool
+
     country: str | None
     locale: str | None
     timezone: str

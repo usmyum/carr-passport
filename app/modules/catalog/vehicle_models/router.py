@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
+from app.modules.accounts.users.dependencies import AdminUser
 from app.modules.catalog.makes.repository import MakeRepository
 from app.modules.catalog.vehicle_models.repository import VehicleModelRepository
 from app.modules.catalog.vehicle_models.schemas import (
@@ -36,6 +37,7 @@ def get_vehicle_model_service(
     summary="Create a model under a make",
 )
 async def create_model(
+    admin: AdminUser,
     make_id: UUID,
     data: VehicleModelCreate,
     service: VehicleModelService = Depends(
@@ -82,6 +84,7 @@ async def get_model(
     summary="Update a model",
 )
 async def update_model(
+    admin: AdminUser,
     model_id: UUID,
     data: VehicleModelUpdate,
     service: VehicleModelService = Depends(
@@ -97,6 +100,7 @@ async def update_model(
     summary="Delete a model",
 )
 async def delete_model(
+    admin: AdminUser,
     model_id: UUID,
     service: VehicleModelService = Depends(
         get_vehicle_model_service

@@ -79,3 +79,22 @@ async def test_timezone_cannot_be_cleared(client: AsyncClient, auth_headers: dic
     )
 
     assert response.status_code == 422
+
+
+async def test_users_cannot_make_themselves_admin(
+        client: AsyncClient,
+        auth_headers: dict,
+):
+    """Admin rights come from `scripts/make_admin.py`, never the API."""
+
+    response = await client.patch(
+        "/api/v1/users/me",
+        json={"is_admin": True, "plan": "pro"},
+        headers=auth_headers,
+    )
+
+    me = (await client.get("/api/v1/users/me", headers=auth_headers)).json()
+
+    assert response.status_code == 200
+    assert me["is_admin"] is False
+    assert me["plan"] == "free"

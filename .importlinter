@@ -5,7 +5,8 @@ root_package = app
 
 # Product areas may only import areas below them. Areas on the same line
 # are siblings and must not import each other; (business) is optional
-# until the garage app has modules.
+# until the garage app has modules. accounts is the floor: anything,
+# the catalog included, may need to know who is signed in.
 [importlinter:contract:areas]
 name = Product areas only depend downward
 type = layers
@@ -14,7 +15,8 @@ containers =
 layers =
     owner | (business)
     history
-    catalog | accounts
+    catalog
+    accounts
 
 # Shared infrastructure knows nothing about features, so any module can
 # use it. app.db.models is the exception: it re-exports every model so

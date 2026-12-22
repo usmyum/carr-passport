@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, new_id, utc_now
@@ -46,6 +46,16 @@ class User(Base, TimestampMixin):
         nullable=False,
         default=UserPlan.FREE,
         server_default=UserPlan.FREE,
+    )
+
+    # Staff who look after shared reference data (the make/model catalog,
+    # the garage directory). Granted with `scripts/make_admin.py`, never
+    # through the API.
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
     )
 
     # Preferences — all optional except where a safe default exists.

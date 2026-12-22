@@ -49,7 +49,9 @@ Domains are grouped by which product they belong to:
 | `owner` | documents, reminders, dashboard, shares, receipt_scans | Consumer-app features. |
 | `business` | *(next: the garage app)* | Garage-app features. |
 
-**Areas only import downward:** `owner` / `business` → `history` → `catalog` / `accounts`.
+**Areas only import downward:** `owner` / `business` → `history` → `catalog` → `accounts`.
+`accounts` is the floor, so any area (the catalog included) can use `CurrentUser` /
+`AdminUser` from `accounts/users/dependencies.py`.
 Areas on the same level never import each other (`owner` ↛ `business`). `app/shared`,
 `app/core` and `app/db` never import a module. These rules are enforced by
 `lint-imports` (config in `.importlinter`) in CI — a PR that breaks them fails.
