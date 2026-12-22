@@ -227,6 +227,19 @@ class UserService:
         # password, the used link and the revocations land together.
         await self.refresh_token_repository.revoke_all_for_user(user.id, now)
 
+    # ---- housekeeping (background jobs) -----------------------------------
+
+    async def purge_expired_tokens(self) -> int:
+        """Delete refresh tokens and emailed-link tokens past their expiry.
+        Nothing reads them any more; left alone, the tables only grow."""
+
+        now = utc_now()
+
+        return (
+            await self.refresh_token_repository.delete_expired(now)
+            + await self.one_time_token_repository.delete_expired(now)
+        )
+
     # ---- helpers -------------------------------------------------------------
 
     async def _issue_tokens(

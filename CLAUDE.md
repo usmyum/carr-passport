@@ -11,7 +11,8 @@ abstraction.
 - PostgreSQL + SQLAlchemy 2.0 (async engine/session — never mix sync and async DB calls)
 - Alembic for migrations
 - Pydantic v2 for schemas
-- Docker Compose for local dev (Postgres + API + MinIO)
+- Docker Compose for local dev (Postgres + API + worker + Redis + MinIO + Mailpit)
+- Redis: shared rate-limit counters, and the queue for background jobs (arq)
 - MinIO locally / S3-compatible storage in prod for receipt files
 - JWT auth (access + refresh tokens)
 
@@ -26,6 +27,7 @@ app/modules/<area>/<domain>/
   repository.py  # ALL direct DB access (queries, commits) for this domain lives here
   service.py     # Business logic. Calls repository. Routers never call repository directly.
   router.py      # FastAPI route definitions only. Thin — calls service, returns response.
+  jobs.py        # (optional) background jobs. Thin like router.py — builds the service, calls it.
 ```
 
 Rules:
@@ -66,6 +68,13 @@ account, billing, catalog), `owner_router`, `public_router` (no login) and
 `business_router` (`/api/v1/business/...`). `main.py` mounts only these. A new module's
 router is added to its audience's router there, never directly to `main.py`.
 
+### Background jobs
+Work no request triggers (purging expired tokens, sending reminder emails, cleaning
+up storage) is a function in its module's `jobs.py` that takes a DB session.
+`app/worker.py` schedules it (`scheduled(job, hour=..., minute=...)`) and runs in the
+`worker` service (arq). Jobs must be safe to run twice: a crash mid-run means the
+next run redoes it. Modules never import `app/worker.py` or `app/api/` (lint-imports).
+
 ### The 404 pattern
 `service.get(id)` fetches **or raises** `NotFoundException`. Routers call it and return —
 they never re-check for `None`. This is why routers are 3 lines each.
@@ -85,7 +94,8 @@ they never re-check for `None`. This is why routers are 3 lines each.
 | `ai.py` | `ReceiptReader` ABC + `ClaudeReceiptReader`. All AI calls go through `get_receipt_reader()`; tests override it with a fake. |
 | `due.py` | `due_status()` → `overdue` / `due_soon` / `ok`. Used by documents, reminders, dashboard. |
 | `i18n.py` | `CountryCode` / `CurrencyCode` / `Locale` / `Timezone` schema types, `DistanceUnit`, `Money` + `totals_by_currency()`. Codes stored, never names; distances always km. |
-| `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). |
+| `rate_limit.py` | `rate_limit(scope, max, window)` dependency → `TooManyRequestsException` (429). Counts in Redis when `REDIS_URL` is set, in memory otherwise; fails open if Redis is down. |
+| `redis.py` | `get_redis()` — the API's one Redis pool. |
 
 ### Error response shape
 Every error, from any endpoint, comes back as:

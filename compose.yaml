@@ -18,6 +18,40 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      redis:
+        condition: service_healthy
+
+  # Background jobs (app/worker.py): same image and code as the API, a
+  # different command. --watch restarts it when the code changes.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: car-passport-worker
+    command: arq app.worker.WorkerSettings --watch app
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Rate-limit counters and the job queue. Nothing in it is precious:
+  # losing it resets rate limits and loses at most an unstarted job run.
+  # Not published to the host: only the api and worker talk to it.
+  redis:
+    image: redis:8-alpine
+    container_name: car-passport-redis
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   postgres:
     image: postgres:17

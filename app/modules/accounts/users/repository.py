@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import delete, update
 
 from app.modules.accounts.users.models import OneTimeToken, RefreshToken, User
 from app.shared.repository import BaseRepository
@@ -22,6 +22,12 @@ class RefreshTokenRepository(BaseRepository[RefreshToken]):
 
     async def revoke_all_for_user(self, user_id: UUID, now: datetime) -> None:
         await self._revoke(RefreshToken.user_id == user_id, now)
+
+    async def delete_expired(self, now: datetime) -> int:
+        """An expired refresh token is rejected before it's looked up, so
+        its row no longer protects anything."""
+
+        return await _delete_expired(self.db, RefreshToken, now)
 
     async def _revoke(self, condition, now: datetime) -> None:
 
@@ -57,3 +63,17 @@ class OneTimeTokenRepository(BaseRepository[OneTimeToken]):
             )
             .values(used_at=now)
         )
+
+    async def delete_expired(self, now: datetime) -> int:
+        return await _delete_expired(self.db, OneTimeToken, now)
+
+
+async def _delete_expired(db, model, now: datetime) -> int:
+
+    result = await db.execute(
+        delete(model).where(model.expires_at < now)
+    )
+
+    await db.commit()
+
+    return result.rowcount

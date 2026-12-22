@@ -1,7 +1,13 @@
-from datetime import UTC
+from datetime import UTC, timedelta
+from uuid import uuid4
 
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.base import utc_now
+from app.modules.accounts.users.jobs import purge_expired_tokens
+from app.modules.accounts.users.models import RefreshToken
+from app.modules.accounts.users.repository import RefreshTokenRepository
 from app.shared.security import create_access_token
 
 
@@ -143,3 +149,35 @@ async def test_token_from_before_uuid_ids_is_rejected(client: AsyncClient):
     )
 
     assert response.status_code == 401
+
+
+async def test_purge_expired_tokens(
+        client: AsyncClient,
+        db: AsyncSession,
+        user: dict,
+):
+    """The nightly job removes expired tokens and leaves live ones."""
+
+    repository = RefreshTokenRepository(db)
+    live = await repository.list()
+    expired = RefreshToken(
+        id=str(uuid4()),
+        user_id=live[0].user_id,
+        family_id=str(uuid4()),
+        expires_at=utc_now() - timedelta(days=1),
+    )
+    await repository.create(expired)
+
+    await purge_expired_tokens(db)
+
+    assert {token.id for token in await repository.list()} == {
+        token.id for token in live
+    }
+
+    # The account still works: its live refresh token was kept.
+    refreshed = await client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": user["refresh_token"]},
+    )
+
+    assert refreshed.status_code == 200

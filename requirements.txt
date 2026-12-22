@@ -7,6 +7,10 @@ uuid6  # uuid7() for primary keys; stdlib only has it from Python 3.14
 
 alembic
 
+# Background jobs + shared rate limits
+arq
+redis
+
 pydantic-settings
 email-validator
 
@@ -36,6 +40,7 @@ fpdf2
 pytest
 pytest-asyncio
 httpx
+fakeredis  # in-process Redis for the rate-limiter tests
 
 # Dev tooling
 Faker

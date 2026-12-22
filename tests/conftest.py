@@ -43,7 +43,7 @@ from app.shared.payments import (
     WebhookEvent,
     get_payment_provider,
 )
-from app.shared.rate_limit import reset_rate_limits
+from app.shared.rate_limit import MemoryRateLimitStore, get_rate_limit_store
 
 TEST_DATABASE_URL = (
         settings.test_database_url
@@ -183,13 +183,6 @@ def payment_provider() -> FakePaymentProvider:
     return FakePaymentProvider()
 
 
-@pytest.fixture(autouse=True)
-def fresh_rate_limits():
-    """Every test starts with clean counters — all requests share one IP."""
-
-    reset_rate_limits()
-
-
 @pytest.fixture
 async def client(
         db: AsyncSession,
@@ -206,6 +199,11 @@ async def client(
     app.dependency_overrides[get_email_sender] = lambda: outbox
     app.dependency_overrides[get_receipt_reader] = lambda: receipt_reader
     app.dependency_overrides[get_payment_provider] = lambda: payment_provider
+
+    # Fresh counters per test (all requests share one IP), and never the
+    # real Redis: tests mustn't share state through it.
+    rate_limits = MemoryRateLimitStore()
+    app.dependency_overrides[get_rate_limit_store] = lambda: rate_limits
 
     async with AsyncClient(
             transport=ASGITransport(app=app),
