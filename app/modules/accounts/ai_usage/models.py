@@ -9,6 +9,7 @@ from app.db.base import Base, TimestampMixin, new_id
 
 class AiFeature(StrEnum):
     RECEIPT_SCAN = "receipt_scan"
+    DOCUMENT_SCAN = "document_scan"
 
 
 class AiUsage(Base, TimestampMixin):

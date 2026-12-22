@@ -38,6 +38,11 @@ class DocumentResponse(BaseModel):
         "null when the document doesn't expire",
     )
 
+    ai_filled: bool = Field(description="Fields were read from the file by AI")
+    ai_warnings: list[str] = Field(
+        description="What to double-check; cleared when the document is edited",
+    )
+
     original_filename: str
     content_type: str
     size_bytes: int

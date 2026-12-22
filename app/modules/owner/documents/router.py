@@ -5,9 +5,12 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
+from app.modules.accounts.ai_usage.dependencies import get_ai_allowance_service
+from app.modules.accounts.ai_usage.service import AiAllowanceService
 from app.modules.accounts.users.dependencies import CurrentUser
 from app.modules.history.ownerships.dependencies import get_ownership_service
 from app.modules.history.ownerships.service import OwnershipService
+from app.modules.history.vehicles.repository import VehicleRepository
 from app.modules.owner.documents.models import DocumentKind
 from app.modules.owner.documents.repository import DocumentRepository
 from app.modules.owner.documents.schemas import (
@@ -17,6 +20,7 @@ from app.modules.owner.documents.schemas import (
     DocumentUpdate,
 )
 from app.modules.owner.documents.service import DocumentService
+from app.shared.ai import DocumentReader, get_document_reader
 from app.shared.storage import Storage, get_storage
 
 router = APIRouter(
@@ -29,12 +33,15 @@ def get_document_service(
     db: AsyncSession = Depends(get_db),
     storage: Storage = Depends(get_storage),
     ownership_service: OwnershipService = Depends(get_ownership_service),
+    allowance_service: AiAllowanceService = Depends(get_ai_allowance_service),
 ) -> DocumentService:
 
     return DocumentService(
         repository=DocumentRepository(db),
         ownership_service=ownership_service,
         storage=storage,
+        vehicle_repository=VehicleRepository(db),
+        allowance_service=allowance_service,
     )
 
 
@@ -68,6 +75,33 @@ async def upload_document(
         content_type=file.content_type or "application/octet-stream",
         content=content,
         user_id=current_user.id,
+    )
+
+
+@router.post(
+    "/vehicle/{vehicle_id}/scan",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a document and let AI fill in its kind, title and dates",
+    description="Uses one AI action. Check `ai_warnings`, and fix anything "
+    "wrong with PUT /documents/{id}.",
+)
+async def scan_document(
+    vehicle_id: UUID,
+    current_user: CurrentUser,
+    file: UploadFile = File(...),
+    service: DocumentService = Depends(get_document_service),
+    reader: DocumentReader = Depends(get_document_reader),
+):
+    content = await file.read()
+
+    return await service.scan(
+        vehicle_id,
+        filename=file.filename or "document",
+        content_type=file.content_type or "application/octet-stream",
+        content=content,
+        user=current_user,
+        reader=reader,
     )
 
 

@@ -9,8 +9,11 @@ from PIL import Image
 from pillow_heif import from_pillow
 
 from app.shared.ai import (
+    DOCUMENT_SYSTEM_PROMPT,
     MAX_IMAGE_EDGE,
+    ClaudeDocumentReader,
     ClaudeReceiptReader,
+    DocumentExtraction,
     ReceiptExtraction,
     build_source_block,
     prepare_image,
@@ -118,3 +121,25 @@ async def test_claude_reader_without_output_raises():
 
     with pytest.raises(AiException):
         await reader.read(image_bytes((100, 100), "JPEG"), "image/jpeg")
+
+
+async def test_document_reader_uses_its_own_prompt_and_schema():
+    reader = ClaudeDocumentReader(api_key="test", model="claude-test")
+    captured: dict = {}
+
+    async def fake_parse(**kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            parsed_output="reading",
+            stop_reason="end_turn",
+            usage=SimpleNamespace(input_tokens=10, output_tokens=5),
+        )
+
+    reader.client = SimpleNamespace(messages=SimpleNamespace(parse=fake_parse))
+
+    result = await reader.read(b"%PDF-1.4", "application/pdf")
+
+    assert result.output == "reading"
+    assert captured["output_format"] is DocumentExtraction
+    assert captured["system"] == DOCUMENT_SYSTEM_PROMPT
+    assert captured["messages"][0]["content"][0]["type"] == "document"

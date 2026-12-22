@@ -2,7 +2,8 @@ from datetime import date as date_type
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import Date, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, new_id, utc_now
@@ -91,6 +92,23 @@ class VehicleDocument(Base, TimestampMixin):
     size_bytes: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
+    )
+
+    # Filled in by AI from the file (POST .../scan) rather than typed in.
+    ai_filled: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+
+    # What the owner should double-check. Cleared when they edit the
+    # document: they've looked at it.
+    ai_warnings: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
     )
 
     @property

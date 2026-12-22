@@ -32,9 +32,12 @@ from app.modules.accounts.users.repository import UserRepository
 from app.shared.ai import (
     AiCallUsage,
     AiResult,
+    DocumentExtraction,
+    DocumentReader,
     ReceiptExtraction,
     ReceiptLineItem,
     ReceiptReader,
+    get_document_reader,
     get_receipt_reader,
 )
 from app.shared.email import Email, EmailSender, get_email_sender
@@ -176,6 +179,37 @@ def receipt_reader() -> FakeReceiptReader:
     return FakeReceiptReader()
 
 
+class FakeDocumentReader(DocumentReader):
+    """Stands in for Claude reading a vehicle document."""
+
+    model_name = "fake-reader"
+
+    def __init__(self):
+        self.calls: list[str] = []
+        self.result = DocumentExtraction(
+            is_vehicle_document=True,
+            kind="insurance",
+            title="Aviva car insurance",
+            issued_on="2026-06-01",
+            expires_on="2027-05-31",
+            registration_number=None,
+            warnings=[],
+        )
+
+    async def read(self, content: bytes, content_type: str) -> AiResult[DocumentExtraction]:
+        self.calls.append(content_type)
+
+        return AiResult(
+            output=self.result,
+            usage=AiCallUsage(model=self.model_name, input_tokens=1_200, output_tokens=150),
+        )
+
+
+@pytest.fixture
+def document_reader() -> FakeDocumentReader:
+    return FakeDocumentReader()
+
+
 class FakePaymentProvider(PaymentProvider):
     """Stands in for Stripe. Tests put subscriptions in `subscriptions`
     and post webhook events signed with `FakePaymentProvider.SIGNATURE`."""
@@ -222,6 +256,7 @@ async def client(
         db: AsyncSession,
         outbox: Outbox,
         receipt_reader: FakeReceiptReader,
+        document_reader: FakeDocumentReader,
         payment_provider: FakePaymentProvider,
         storage: S3Storage,
 ) -> AsyncGenerator[AsyncClient]:
@@ -233,6 +268,7 @@ async def client(
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_sender] = lambda: outbox
     app.dependency_overrides[get_receipt_reader] = lambda: receipt_reader
+    app.dependency_overrides[get_document_reader] = lambda: document_reader
     app.dependency_overrides[get_payment_provider] = lambda: payment_provider
     app.dependency_overrides[get_storage] = lambda: storage
 

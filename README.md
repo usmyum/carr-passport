@@ -243,7 +243,7 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 | **Receipt scans (AI)** | 🔒 `POST /receipt-scans/vehicle/{vehicle_id}` (multipart), 🔒 `GET /receipt-scans/{id}`, 🔒 `POST /receipt-scans/{id}/service-record`, 🔒 `GET /receipt-scans/usage` |
 | **Billing** | 🔒 `POST /billing/checkout` (`{"interval": "month"\|"year"}`), 🔒 `POST /billing/portal`, 🔒 `GET /billing/subscription`, `POST /billing/webhook` (Stripe only, signature-checked) |
 | **Mileage logs** | 🔒 `POST/GET /mileage-logs/vehicle/{vehicle_id}` (paginated), 🔒 `DELETE /mileage-logs/{id}` |
-| **Documents** | 🔒 `POST/GET /documents/vehicle/{vehicle_id}` (multipart upload), 🔒 `GET/PUT/DELETE /documents/{id}`, 🔒 `GET /documents/{id}/download-url` |
+| **Documents** | 🔒 `POST/GET /documents/vehicle/{vehicle_id}` (multipart upload), 🔒 `POST /documents/vehicle/{vehicle_id}/scan` (AI fills it in), 🔒 `GET/PUT/DELETE /documents/{id}`, 🔒 `GET /documents/{id}/download-url` |
 | **Reminders** | 🔒 `POST/GET /reminders/vehicle/{vehicle_id}` (`?include_completed=true`), 🔒 `GET/PUT/DELETE /reminders/{id}`, 🔒 `POST /reminders/{id}/complete` |
 | **Dashboard** | 🔒 `GET /dashboard` |
 | **Sharing** | 🔒 `POST/GET /shares/vehicle/{vehicle_id}`, 🔒 `DELETE /shares/{id}` (revoke), `GET /public/history/{token}`, `GET /public/history/{token}/pdf` — public, no login |
@@ -299,6 +299,12 @@ owner. Who may do what is decided in one place, `OwnershipService`:
 - **Documents:** insurance, registration, inspection, warranty, other — a file
   plus optional issue/expiry dates and an `expiry_status`. Private to the
   uploader: they carry the owner's name, so they don't pass to the next owner.
+  `POST /documents/vehicle/{id}/scan` lets AI fill in the kind, title and
+  dates (one AI action). It's saved straight away, since documents are
+  private and editable, with `ai_filled: true` and `ai_warnings` for what to
+  check: unreadable dates, expiry before issue, or a number plate that isn't
+  this car's. Editing the document clears the warnings. Expiring documents
+  then come up in the dashboard and the due emails like any other.
 - **Reminders:** due by date, mileage, or both (whichever comes first), with
   an optional repeat (`repeat_months` / `repeat_km`). Completing a repeating
   one schedules the next from the day and mileage it was done. Private to the
@@ -362,8 +368,8 @@ owner. Who may do what is decided in one place, `OwnershipService`:
 - **No key, no problem:** with `ANTHROPIC_API_KEY` empty, scanning answers
   `503 service_unavailable` and everything else works. Tests use a fake
   reader, so CI never calls the API.
-- **Privacy:** receipt images are sent to Anthropic to be read — mention it
-  in the privacy policy before launch.
+- **Privacy:** receipt and document images are sent to Anthropic to be read;
+  mention it in the privacy policy before launch.
 
 To try it for real, put a key in `.env` (`ANTHROPIC_API_KEY=...`), run
 `docker compose up -d api`, and use Swagger at `/docs`.
