@@ -105,6 +105,36 @@ class OwnershipService:
     async def count_owners(self, vehicle_id: UUID) -> int:
         return await self.repository.count_owners(vehicle_id)
 
+    async def has_current_owner(self, vehicle_id: UUID) -> bool:
+        return await self.repository.get_current(vehicle_id) is not None
+
+    async def take_over(self, vehicle_id: UUID, user_id: UUID) -> None:
+        """Make `user_id` the owner of a vehicle nobody owns (its owner
+        deleted their account). Its history comes with it."""
+
+        await self.repository.create(
+            VehicleOwnership(vehicle_id=vehicle_id, user_id=user_id)
+        )
+
+    async def give_up_for_account_deletion(self, user_id: UUID) -> list[UUID]:
+        """End every current ownership of `user_id`.
+
+        Returns the vehicles only this user ever owned, which the caller
+        deletes. Vehicles with earlier owners keep their history and are
+        left ownerless, for the next person who registers the VIN.
+        """
+
+        sole: list[UUID] = []
+
+        for ownership in await self.repository.list_current_for_user(user_id):
+            if await self.has_changed_hands(ownership.vehicle_id):
+                ownership.ended_at = utc_now()
+                await self.repository.save(ownership)
+            else:
+                sole.append(ownership.vehicle_id)
+
+        return sole
+
     # ---- transfers ---------------------------------------------------------
 
     async def start_transfer(

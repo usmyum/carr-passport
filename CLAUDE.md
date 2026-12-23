@@ -48,7 +48,7 @@ Domains are grouped by which product they belong to:
 | `accounts` | users, billing, ai_usage | Who you are, what you pay. Every app uses it. |
 | `catalog` | makes, vehicle_models | Reference data. |
 | `history` | vehicles, ownerships, service_records, receipts, mileage_logs, garages | The passport itself — the core every app shares. |
-| `owner` | documents, reminders, dashboard, notifications, shares, receipt_scans | Consumer-app features. |
+| `owner` | documents, reminders, dashboard, notifications, shares, receipt_scans, privacy | Consumer-app features. |
 | `business` | *(next: the garage app)* | Garage-app features. |
 
 **Areas only import downward:** `owner` / `business` → `history` → `catalog` → `accounts`.

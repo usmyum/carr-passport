@@ -48,14 +48,24 @@ class VehicleOwnershipRepository(BaseRepository[VehicleOwnership]):
         return await self.count(VehicleOwnership.vehicle_id == vehicle_id)
 
     async def count_owners(self, vehicle_id: UUID) -> int:
-        """Distinct people — someone who sold and bought back counts once."""
+        """Distinct people — someone who sold and bought back counts once.
+        Each period of a deleted account counts as one more person."""
 
         result = await self.db.execute(
-            select(func.count(func.distinct(VehicleOwnership.user_id)))
+            select(
+                func.count(func.distinct(VehicleOwnership.user_id))
+                + func.count().filter(VehicleOwnership.user_id.is_(None))
+            )
             .where(VehicleOwnership.vehicle_id == vehicle_id)
         )
 
         return result.scalar_one()
+
+    async def list_current_for_user(self, user_id: UUID) -> list[VehicleOwnership]:
+        return await self.list(
+            VehicleOwnership.user_id == user_id,
+            VehicleOwnership.ended_at.is_(None),
+        )
 
 
 class OwnershipTransferRepository(BaseRepository[OwnershipTransfer]):
