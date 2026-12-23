@@ -1,3 +1,5 @@
+# What the app needs to run. Dev and test tools: requirements-dev.txt.
+
 fastapi
 uvicorn[standard]
 
@@ -36,14 +38,3 @@ stripe
 # PDF export of the shareable history (+ text shaping for Arabic/Urdu)
 fpdf2
 uharfbuzz
-
-# Tests
-pytest
-pytest-asyncio
-httpx
-fakeredis  # in-process Redis for the rate-limiter tests
-
-# Dev tooling
-Faker
-ruff
-import-linter  # `lint-imports`: architecture rules in .importlinter

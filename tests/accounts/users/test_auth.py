@@ -1,6 +1,7 @@
 from datetime import UTC, timedelta
 from uuid import uuid4
 
+import bcrypt
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +9,7 @@ from app.db.base import utc_now
 from app.modules.accounts.users.jobs import purge_expired_tokens
 from app.modules.accounts.users.models import RefreshToken
 from app.modules.accounts.users.repository import RefreshTokenRepository
-from app.shared.security import create_access_token
+from app.shared.security import create_access_token, hash_password, verify_password
 
 
 async def test_register(client: AsyncClient):
@@ -181,3 +182,37 @@ async def test_purge_expired_tokens(
     )
 
     assert refreshed.status_code == 200
+
+
+async def test_unknown_email_costs_a_full_password_check(
+        client: AsyncClient,
+        user: dict,
+        monkeypatch,
+):
+    """Otherwise a fast "no" would reveal which emails have accounts."""
+
+    checks = []
+    real_checkpw = bcrypt.checkpw
+    monkeypatch.setattr(
+        bcrypt,
+        "checkpw",
+        lambda password, hashed: checks.append(1) or real_checkpw(password, hashed),
+    )
+
+    for email in ("owner@example.com", "nobody@example.com"):
+        response = await client.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": "wrong-password"},
+        )
+        assert response.status_code == 401
+
+    assert len(checks) == 2
+
+
+async def test_password_hashing():
+    hashed = await hash_password("supersecret")
+
+    assert await verify_password("supersecret", hashed)
+    assert not await verify_password("wrong", hashed)
+    assert not await verify_password("supersecret", None)
+    assert not await verify_password("supersecret", "not-a-bcrypt-hash")

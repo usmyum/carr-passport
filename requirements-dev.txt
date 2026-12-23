@@ -1,0 +1,12 @@
+-r requirements.txt
+
+# Tests
+pytest
+pytest-asyncio
+httpx
+fakeredis  # in-process Redis for the rate-limiter tests
+
+# Dev tooling
+Faker
+ruff
+import-linter  # `lint-imports`: architecture rules in .importlinter

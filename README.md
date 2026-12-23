@@ -218,6 +218,33 @@ docker compose exec api ruff check .
 CI (`.github/workflows/ci.yml`) runs the lint and the full test suite on every
 push to `main` and every pull request.
 
+## Deploying
+
+The `Dockerfile` has two targets. Compose uses `dev` (dev tools, your code
+mounted, reload). `prod` is what to deploy:
+
+```bash
+docker build --target prod -t car-passport .
+```
+
+- **Runs as a non-root user**, with runtime dependencies only
+  (`requirements.txt`; test and dev tools live in `requirements-dev.txt`),
+  `WEB_CONCURRENCY` workers (default 2, roughly one per CPU core), and a
+  `HEALTHCHECK` on `/health`.
+- **Three processes, one image:** the API (the default command), the worker
+  (`arq app.worker.WorkerSettings`) and migrations (`alembic upgrade head`).
+  Run migrations as a one-off step on each deploy, before the new API starts,
+  never at container start-up: two replicas starting together would race.
+- **Behind a load balancer**, set `FORWARDED_ALLOW_IPS` to its address so
+  rate limits and logs see the real client IP (uvicorn runs with
+  `--proxy-headers`).
+- **It won't start with a weak secret:** outside `APP_ENV=local`, a
+  `JWT_SECRET_KEY` that's the example value or under 32 characters stops the
+  app at start-up. Generate one with `openssl rand -hex 32`.
+- **Also needed in production:** Postgres, Redis, S3-compatible storage, an
+  SMTP provider, and the `ANTHROPIC_API_KEY` / Stripe settings from
+  `.env.example`. CI builds the prod image on every PR and checks it starts.
+
 ## Contributing
 
 `main` is protected: every change goes through a branch, a pull request and a

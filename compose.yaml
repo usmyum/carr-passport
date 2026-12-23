@@ -4,6 +4,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: dev
     container_name: car-passport-api
     ports:
       - "8000:8000"
@@ -28,6 +29,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: dev
     container_name: car-passport-worker
     command: watchfiles --filter python "arq app.worker.WorkerSettings" app
     volumes:
