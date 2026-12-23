@@ -354,7 +354,9 @@ owner. Who may do what is decided in one place, `OwnershipService`:
   doesn't leave last year's showing as expired.
 - **Shareable history:** a read-only link (1–365 days, default 30) showing the
   vehicle, owner count, full service history with garages and receipt counts,
-  and odometer readings — never anything identifying an owner. Also as a PDF.
+  and odometer readings — never anything identifying an owner. Also as a PDF,
+  in any language: bundled Noto fonts (`app/assets/fonts/`, SIL Open Font
+  License) with text shaping, so Urdu and Arabic join and run right to left.
   Links can be revoked, count their views, and stop working when the car is
   sold. Public endpoints are rate-limited (60/min per IP).
 - **Checks for buyers:** every shared history carries `checks`, worked out
@@ -452,14 +454,19 @@ presigned download URLs work from a browser, not just inside the Docker
 network (`S3_PUBLIC_ENDPOINT_URL`). Email verification, password reset,
 refresh-token rotation, rate limiting and structured logging. Mileage logs,
 documents, reminders, a dashboard and a shareable history (web + PDF).
-AI receipt scanning with free/pro plan limits, and Stripe billing. 145
-tests, all green.
+AI receipt scanning with free/pro plan limits, and Stripe billing. Admin
+role for the shared catalog, a background worker (Redis + arq) for reminder
+emails and cleanup, stored files deleted with their rows, one AI allowance
+with token tracking and an accuracy harness, AI document scanning, buyer
+checks and an AI summary on shared histories, data export and account
+deletion, and PDFs in any script (Noto fonts with text shaping). 207 tests,
+all green.
 
 **Not built yet:**
-- Email reminders (needs a scheduled job — reminders show on the dashboard for now)
-- Cleanup job for expired refresh / one-time tokens, and for scanned
-  receipts never saved as a record
-- Unicode fonts in the PDF (non-Latin text prints as `?`)
+- A production image and deployment (multiple workers, non-root, no
+  `--reload`), with password hashing moved off the event loop
+- Stripe tested end to end with real test-mode keys
+- The garage app (`app/modules/business/`)
 
 See recent commit history / conversation notes for the reasoning behind
 specific architectural choices (ownership via 404 vs 403, CASCADE vs RESTRICT

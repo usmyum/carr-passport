@@ -33,8 +33,9 @@ pycountry
 # Billing
 stripe
 
-# PDF export of the shareable history
+# PDF export of the shareable history (+ text shaping for Arabic/Urdu)
 fpdf2
+uharfbuzz
 
 # Tests
 pytest
