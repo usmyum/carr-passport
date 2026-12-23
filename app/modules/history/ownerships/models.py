@@ -43,12 +43,14 @@ class VehicleOwnership(Base):
         index=True,
     )
 
-    user_id: Mapped[UUID] = mapped_column(
+    # NULL once the owner deletes their account: the period stays (the car
+    # still had an owner then, and buyers see the count), the person goes.
+    user_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "users.id",
-            ondelete="CASCADE",
+            ondelete="SET NULL",
         ),
-        nullable=False,
+        nullable=True,
         index=True,
     )
 

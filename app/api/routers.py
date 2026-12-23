@@ -22,6 +22,7 @@ from app.modules.history.service_records.router import router as service_records
 from app.modules.history.vehicles.router import router as vehicles_router
 from app.modules.owner.dashboard.router import router as dashboard_router
 from app.modules.owner.documents.router import router as documents_router
+from app.modules.owner.privacy.router import router as privacy_router
 from app.modules.owner.receipt_scans.router import router as receipt_scans_router
 from app.modules.owner.reminders.router import router as reminders_router
 from app.modules.owner.shares.router import public_router as public_history_router
@@ -61,6 +62,7 @@ owner_router = _combine(
     reminders_router,
     dashboard_router,
     shares_router,
+    privacy_router,
 )
 
 # No login: shared history links (the buyer's view).

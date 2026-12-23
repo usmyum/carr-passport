@@ -42,6 +42,15 @@ class VehicleService:
 
         await self._ensure_model_exists(data.model_id)
 
+        # A car whose owner deleted their account has nobody to transfer it
+        # from: whoever registers its VIN next takes it over, history and
+        # all. The vehicle's details stay as recorded.
+        existing = await self.repository.get_by_vin(data.vin)
+
+        if existing and not await self.ownership_service.has_current_owner(existing.id):
+            await self.ownership_service.take_over(existing.id, owner_id)
+            return existing, VehicleAccess.from_ended_at(None)
+
         await self._ensure_vin_is_free(data.vin)
 
         # Saved together with its first ownership period (and first
@@ -165,6 +174,16 @@ class VehicleService:
         vehicle = await self._get_vehicle(vehicle_id)
 
         await self.repository.delete(vehicle)
+
+    async def delete_for_account(self, vehicle_ids: list[UUID]) -> None:
+        """Delete vehicles as part of deleting their only-ever owner's
+        account. Their records, documents and files go with them."""
+
+        for vehicle_id in vehicle_ids:
+            vehicle = await self.repository.get_by_id(vehicle_id)
+
+            if vehicle:
+                await self.repository.delete(vehicle)
 
     async def _get_vehicle(self, vehicle_id: UUID) -> Vehicle:
         """Load a vehicle whose access has already been checked."""

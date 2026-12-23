@@ -96,7 +96,8 @@ app/
       reminders/             # due by date and/or mileage
       dashboard/             # what's due, spend, each car at a glance
       notifications/         # emails about what's coming due
-      shares/                # public history link + PDF
+      shares/                # public history link + PDF, buyer checks, AI summary
+      privacy/               # data export + account deletion
       receipt_scans/         # AI receipt reading (Pro)
   shared/                    # cross-domain infrastructure (see above)
 alembic/versions/             # migrations
@@ -233,6 +234,7 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 | **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` (rotates), `POST /auth/logout`, `POST /auth/verify-email`, 🔒 `POST /auth/resend-verification`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
 | **AI** | 🔒 `GET /ai/usage` (this month's allowance, all AI features) |
 | **Users** | 🔒 `GET /users/me`, 🔒 `PATCH /users/me` (country, locale, time zone, currency, distance unit, reminder emails) |
+| **Privacy** | 🔒 `GET /users/me/export` (all your data as JSON), 🔒 `DELETE /users/me` (body: `{"password": ...}`) |
 | **Makes** | `GET /makes`, `GET /makes/{id}`, 🛡️ `POST /makes`, 🛡️ `PUT/DELETE /makes/{id}` — public catalog, admins edit |
 | **Vehicle models** | `GET /models?make_id=`, `GET /models/{id}`, 🛡️ `POST /models/make/{make_id}`, 🛡️ `PUT/DELETE /models/{id}` — public catalog, admins edit |
 | **Vehicles** | 🔒 `POST/GET /vehicles` (paginated, `?include_past=true` adds cars you sold), 🔒 `GET/PUT/DELETE /vehicles/{id}` |
@@ -269,6 +271,27 @@ All routes are prefixed with `/api/v1`. 🛡️ = admins only. 🔒 = requires `
 - **Logging:** one line per request with method, path, status and duration.
   Every response has an `X-Request-ID` header, and every log line carries it.
   Readable text locally, JSON lines elsewhere (`APP_ENV` ≠ `local`).
+
+### Your data: export and deletion
+
+- **Export:** `GET /users/me/export` returns everything stored about you as
+  one JSON file: account, vehicles and ownership periods, the records and
+  readings you added, documents, reminders, share links, scans and AI usage.
+  Receipts and documents come as download links that work for 7 days.
+  Passwords and internal storage keys are never included.
+- **Deletion:** `DELETE /users/me` with your password. What goes and what
+  stays:
+  - **Goes:** the account, documents, reminders, scans, share links, AI
+    usage, tokens and every stored file of yours, plus any car **only you**
+    ever owned, with its history.
+  - **Stays, anonymised:** records you added to cars that have changed
+    hands. They're part of those cars' history, which the next owners and
+    buyers rely on, and they no longer identify you. Your ownership periods
+    stay too, without you, so owner counts stay true.
+  - A car with earlier owners that you still own is left **ownerless**: the
+    next person to register its VIN takes it over, history and all.
+  - Refused (409) while a Pro plan is still renewing: cancel it first, so
+    nothing keeps charging. A confirmation email is sent afterwards.
 
 ### Ownership: the history belongs to the car
 
