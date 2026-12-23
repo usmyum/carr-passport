@@ -73,6 +73,38 @@ jobs:
           python-version: "3.13"
           cache: pip
 
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
 
       - run: python -m pytest -q
+
+  # The image that gets deployed: it must build, start as non-root, and
+  # answer /health. No database needed for that: the app only connects on
+  # the first query.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build --target prod -t car-passport:ci .
+
+      - name: Start it and check /health
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e APP_ENV=production \
+            -e DATABASE_URL=postgresql+psycopg://x:y@localhost:5432/z \
+            -e JWT_SECRET_KEY=$(openssl rand -hex 32) \
+            car-passport:ci
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/health && break
+            sleep 1
+          done
+          curl -sf http://localhost:8000/health
+          test "$(docker exec api id -u)" = "10001"
+
+      - name: A weak secret refuses to start
+        run: |
+          ! docker run --rm \
+            -e APP_ENV=production \
+            -e DATABASE_URL=postgresql+psycopg://x:y@localhost:5432/z \
+            -e JWT_SECRET_KEY=change-me-in-production \
+            car-passport:ci python -c "import app.main"

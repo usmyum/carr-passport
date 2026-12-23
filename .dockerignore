@@ -1,0 +1,16 @@
+# Never in an image: secrets, history, local junk.
+.env
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.DS_Store
+.idea
+
+# Personal data (see evals/receipts/README.md).
+evals/receipts/cases
+evals/receipts/results

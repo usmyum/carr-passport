@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -99,6 +99,22 @@ class Settings(BaseSettings):
     # Have Stripe calculate and collect sales tax / VAT. Needs Stripe Tax
     # set up in the dashboard first.
     stripe_automatic_tax: bool = False
+
+    @model_validator(mode="after")
+    def _refuse_weak_secrets_outside_local(self) -> "Settings":
+        """Anywhere but a laptop, a guessable JWT secret means anyone can
+        sign tokens as any user. Better not to start at all."""
+
+        if self.app_env != "local" and (
+            self.jwt_secret_key == "change-me-in-production"
+            or len(self.jwt_secret_key) < 32
+        ):
+            raise ValueError(
+                "JWT_SECRET_KEY is the example value or shorter than 32 "
+                "characters. Generate one with: openssl rand -hex 32"
+            )
+
+        return self
 
     @property
     def max_upload_size_bytes(self) -> int:

@@ -72,7 +72,7 @@ class UserService:
 
         user = User(
             email=email,
-            password_hash=hash_password(data.password),
+            password_hash=await hash_password(data.password),
         )
 
         user = await self.repository.create(user)
@@ -92,7 +92,12 @@ class UserService:
 
         # Same error whether the email is unknown or the password is wrong —
         # the response must never confirm which one it was.
-        if not user or not verify_password(data.password, user.password_hash):
+        # Always runs a full bcrypt check, even for an unknown email, so
+        # the response time doesn't give that away either.
+        if not await verify_password(
+            data.password,
+            user.password_hash if user else None,
+        ):
             raise UnauthorizedException("Invalid credentials")
 
         return user, *await self._issue_tokens(user)
@@ -216,7 +221,7 @@ class UserService:
 
         now = utc_now()
 
-        user.password_hash = hash_password(data.new_password)
+        user.password_hash = await hash_password(data.new_password)
 
         # Opening the emailed link proves they own the address.
         if user.email_verified_at is None:

@@ -125,7 +125,7 @@ class PrivacyService:
         step fails the user can simply try again.
         """
 
-        if not verify_password(password, user.password_hash):
+        if not await verify_password(password, user.password_hash):
             raise ForbiddenException("That password isn't right")
 
         self._ensure_not_billed(await self.repository.subscription(user.id))

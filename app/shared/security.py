@@ -5,9 +5,11 @@ imported by anything. The `current_user` dependency that *does* know about
 users lives in the auth module.
 """
 
+import asyncio
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any, Literal
 from uuid import UUID
 
@@ -24,7 +26,9 @@ BCRYPT_MAX_BYTES = 72
 TokenType = Literal["access", "refresh"]
 
 
-def hash_password(password: str) -> str:
+async def hash_password(password: str) -> str:
+    """bcrypt is slow on purpose (~0.25s), so it runs in a thread: on the
+    event loop it would stall every other request on this worker."""
 
     password_bytes = password.encode("utf-8")
 
@@ -33,30 +37,47 @@ def hash_password(password: str) -> str:
             f"Password must be at most {BCRYPT_MAX_BYTES} bytes"
         )
 
-    return bcrypt.hashpw(
+    hashed = await asyncio.to_thread(
+        bcrypt.hashpw,
         password_bytes,
         bcrypt.gensalt(rounds=settings.bcrypt_rounds),
-    ).decode("utf-8")
+    )
+
+    return hashed.decode("utf-8")
 
 
-def verify_password(
+async def verify_password(
     password: str,
-    password_hash: str,
+    password_hash: str | None,
 ) -> bool:
+    """Check a password, taking as long as a real check even when there's
+    no account (`password_hash=None`): a quick "no" for unknown emails
+    would tell an attacker which emails have accounts."""
 
-    password_bytes = password.encode("utf-8")
-
-    if len(password_bytes) > BCRYPT_MAX_BYTES:
-        return False
+    password_bytes = password.encode("utf-8")[:BCRYPT_MAX_BYTES]
+    too_long = len(password.encode("utf-8")) > BCRYPT_MAX_BYTES
 
     try:
-        return bcrypt.checkpw(
+        matches = await asyncio.to_thread(
+            bcrypt.checkpw,
             password_bytes,
-            password_hash.encode("utf-8"),
+            (password_hash or _dummy_hash()).encode("utf-8"),
         )
     except ValueError:
         # Malformed hash in the database — treat as a failed login.
         return False
+
+    return matches and password_hash is not None and not too_long
+
+
+@lru_cache
+def _dummy_hash() -> str:
+    """A hash of nothing in particular, at the configured cost."""
+
+    return bcrypt.hashpw(
+        secrets.token_bytes(16),
+        bcrypt.gensalt(rounds=settings.bcrypt_rounds),
+    ).decode("utf-8")
 
 
 def _create_token(
